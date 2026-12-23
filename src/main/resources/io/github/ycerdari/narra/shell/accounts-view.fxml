@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.shell.AccountsController" styleClass="surface">
+  <top>
+    <VBox>
+      <HBox alignment="CENTER_LEFT" spacing="14" styleClass="commands">
+        <Label text="Accounts" styleClass="title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="refreshAccounts" text="Refresh"/>
+        <Button fx:id="addAccount" text="New account" styleClass="primary"/>
+      </HBox>
+      <Label fx:id="notice" wrapText="true" visible="false" managed="false" styleClass="notice" maxWidth="Infinity"/>
+    </VBox>
+  </top>
+  <center>
+    <SplitPane dividerPositions="0.43">
+      <VBox minWidth="350">
+        <VBox spacing="9" styleClass="filters">
+          <TextField fx:id="accountSearch" promptText="Find by username" accessibleText="Find by username"/>
+          <HBox spacing="8">
+            <ComboBox fx:id="roleFilter" accessibleText="Filter by role" prefWidth="180" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="statusFilter" accessibleText="Filter by status" prefWidth="135" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+          </HBox>
+          <HBox alignment="CENTER_LEFT">
+            <Label fx:id="accountCount" styleClass="muted"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Clear filters" onAction="#resetFilters"/>
+          </HBox>
+        </VBox>
+        <ListView fx:id="accountList" accessibleText="Local accounts" VBox.vgrow="ALWAYS"/>
+      </VBox>
+      <StackPane minWidth="325">
+        <Label fx:id="emptySelection" text="Select an account to view access." styleClass="subtle"/>
+        <ScrollPane fx:id="accountDetail" fitToWidth="true" hbarPolicy="NEVER">
+          <VBox spacing="14" styleClass="pad">
+            <Label fx:id="selectedName" styleClass="title" wrapText="true"/>
+            <Label fx:id="currentAccess" styleClass="accent" wrapText="true"/>
+            <Separator/>
+            <Label text="Account access" styleClass="h2"/>
+            <Label fx:id="selfHint" text="Another administrator must change your access." wrapText="true" styleClass="muted"/>
+            <ComboBox fx:id="role" accessibleText="Account role" maxWidth="Infinity"/>
+            <Label fx:id="scope" wrapText="true" styleClass="subtle"/>
+            <CheckBox fx:id="enabled" text="Enabled"/>
+            <Button fx:id="updateAccount" text="Apply access" styleClass="primary"/>
+            <Separator/>
+            <Label text="Recent activity" styleClass="h2"/>
+            <VBox fx:id="activity" spacing="10"/>
+          </VBox>
+        </ScrollPane>
+      </StackPane>
+    </SplitPane>
+  </center>
+</BorderPane>

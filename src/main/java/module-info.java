@@ -9,7 +9,11 @@ module io.github.ycerdari.narra {
     requires org.mariadb.jdbc;
 
     // FXML Controller Access
-    opens io.github.ycerdari.narra to javafx.fxml;
+    opens io.github.ycerdari.narra.shell to javafx.fxml;
+    opens io.github.ycerdari.narra.people to javafx.fxml;
+    requires java.prefs;
+    requires org.apache.pdfbox;
+    requires org.apache.commons.logging;
 
     // Application Entry Point
     exports io.github.ycerdari.narra;

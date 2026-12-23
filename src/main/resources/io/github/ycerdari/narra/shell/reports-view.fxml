@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.shell.ReportsController"
+    prefWidth="1150" prefHeight="670" styleClass="surface">
+    <top>
+        <VBox>
+            <HBox styleClass="commands" alignment="CENTER_LEFT" spacing="10">
+                <Button fx:id="export" text="Export CSV" styleClass="primary" onAction="#export"/>
+                <Button fx:id="pdf" text="Export PDF" onAction="#pdf"/>
+                <Button fx:id="print" text="Print" onAction="#print"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="refresh" text="Refresh"/>
+                <Button text="Clear filters" onAction="#clear"/>
+            </HBox>
+            <VBox styleClass="pad" spacing="12">
+                <Label text="Employee directory" styleClass="title"/>
+                <HBox alignment="CENTER_LEFT" spacing="15">
+                    <Label text="Include columns" styleClass="subtle"/>
+                    <CheckBox fx:id="showTeam" text="Department" selected="true"/>
+                    <CheckBox fx:id="showState" text="Status" selected="true"/>
+                </HBox>
+                <HBox spacing="10">
+                    <TextField fx:id="find" HBox.hgrow="ALWAYS" promptText="Find by name or ID" accessibleText="Filter report"/>
+                    <ComboBox fx:id="department" accessibleText="Department" prefWidth="193"/>
+                    <ComboBox fx:id="status" accessibleText="Status" prefWidth="120"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </top>
+    <center>
+        <TableView fx:id="table" accessibleText="Report preview">
+            <columns>
+                <TableColumn fx:id="code" text="ID" prefWidth="80" reorderable="false"/>
+                <TableColumn fx:id="name" text="Employee" prefWidth="260" reorderable="false"/>
+                <TableColumn fx:id="team" text="Department" prefWidth="180" reorderable="false"/>
+                <TableColumn fx:id="state" text="Status" prefWidth="120" reorderable="false"/>
+            </columns>
+        </TableView>
+    </center>
+    <bottom><VBox styleClass="actions"><Label fx:id="count" text="Report preview" styleClass="subtle" wrapText="true"/></VBox></bottom>
+</BorderPane>

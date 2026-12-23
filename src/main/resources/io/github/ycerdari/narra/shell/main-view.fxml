@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:id="frame"
+            fx:controller="io.github.ycerdari.narra.shell.ShellController"
+            prefWidth="1280" prefHeight="800" stylesheets="@../styles/base.css">
+    <top>
+        <HBox fx:id="header" alignment="CENTER_LEFT" spacing="16" styleClass="header">
+            <ImageView fx:id="mark" fitWidth="110" fitHeight="32" accessibleText="Narra"/>
+            <Separator orientation="VERTICAL" maxHeight="23"/>
+            <Label text="Luntian Studio" styleClass="company" minWidth="-Infinity"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <HBox fx:id="searchBar" alignment="CENTER" spacing="3" minWidth="105">
+                <TextField fx:id="search" promptText="Search Narra by name or ID" prefWidth="320" minWidth="60"
+                           accessibleText="Search employees" onAction="#searchPeople"/>
+                <Button fx:id="submitSearch" styleClass="icon-button" accessibleText="Search" onAction="#searchPeople"/>
+            </HBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="appearance" onAction="#toggleTheme" styleClass="icon-button" accessibleText="Change theme"/>
+            <Button fx:id="lock" text="Lock" onAction="#lockSession" styleClass="flat" minWidth="-Infinity"/>
+        </HBox>
+    </top>
+    <left>
+        <VBox fx:id="rail" styleClass="rail" prefWidth="80" minWidth="80" spacing="5">
+            <Button fx:id="todayNav" text="Today" styleClass="nav" onAction="#showToday"/>
+            <Button fx:id="peopleNav" text="People" styleClass="nav" onAction="#showPeople"/>
+            <Button fx:id="reportsNav" text="Reports" styleClass="nav" onAction="#showReports"/>
+            <Button fx:id="accountsNav" text="Accounts" visible="false" managed="false" styleClass="nav" onAction="#showAccounts"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button fx:id="settingsNav" text="Settings" styleClass="nav" onAction="#showSettings"/>
+        </VBox>
+    </left>
+    <center>
+        <StackPane fx:id="pages">
+            <fx:include fx:id="today" source="today-view.fxml"/>
+            <fx:include fx:id="people" source="../people/employee-view.fxml" visible="false" managed="false"/>
+            <fx:include fx:id="reports" source="reports-view.fxml" visible="false" managed="false"/>
+            <fx:include fx:id="accounts" source="accounts-view.fxml" visible="false" managed="false"/>
+            <fx:include fx:id="settings" source="settings-view.fxml" visible="false" managed="false"/>
+            <fx:include fx:id="welcome" source="welcome-view.fxml" visible="false" managed="false"/>
+        </StackPane>
+    </center>
+    <bottom>
+        <HBox fx:id="status" alignment="CENTER_LEFT" spacing="12" styleClass="status">
+            <Region styleClass="dot"/>
+            <Label text="Local MariaDB" styleClass="strong"/>
+            <Separator orientation="VERTICAL" maxHeight="16"/>
+            <Label fx:id="message" text="Local workspace"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="operator" text="Signed out" minWidth="-Infinity"/>
+        </HBox>
+    </bottom>
+</BorderPane>

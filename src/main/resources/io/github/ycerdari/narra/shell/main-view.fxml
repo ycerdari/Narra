@@ -26,6 +26,7 @@
             <Button fx:id="todayNav" text="Today" styleClass="nav" onAction="#showToday"/>
             <Button fx:id="peopleNav" text="People" styleClass="nav" onAction="#showPeople"/>
             <Button fx:id="reportsNav" text="Reports" styleClass="nav" onAction="#showReports"/>
+            <Button fx:id="accountsNav" text="Accounts" visible="false" managed="false" styleClass="nav" onAction="#showAccounts"/>
             <Region VBox.vgrow="ALWAYS"/>
             <Button fx:id="settingsNav" text="Settings" styleClass="nav" onAction="#showSettings"/>
         </VBox>
@@ -35,6 +36,7 @@
             <fx:include fx:id="today" source="today-view.fxml"/>
             <fx:include fx:id="people" source="../people/employee-view.fxml" visible="false" managed="false"/>
             <fx:include fx:id="reports" source="reports-view.fxml" visible="false" managed="false"/>
+            <fx:include fx:id="accounts" source="accounts-view.fxml" visible="false" managed="false"/>
             <fx:include fx:id="settings" source="settings-view.fxml" visible="false" managed="false"/>
             <fx:include fx:id="welcome" source="welcome-view.fxml" visible="false" managed="false"/>
         </StackPane>

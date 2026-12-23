@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import io.github.ycerdari.narra.domain.Workspace.Issue;
 import io.github.ycerdari.narra.shell.ShellController;
+import io.github.ycerdari.narra.shell.FormFeedback;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -40,7 +41,7 @@ public final class EditController {
         task = issue;
         original = person;
         boolean fresh = person == null;
-        visible(error, false);
+        FormFeedback.reset(error);
         crumb.setText(fresh ? "People    /    ID preview    " + shell.data().nextCode() : "People    /    " + person.name() + "    /    " + person.code());
         heading.setText(fresh ? "New employee" : issue == Issue.CONTACT ? "Emergency contact" : "Edit 201 file");
         visible(general, issue != Issue.CONTACT);
@@ -101,7 +102,7 @@ public final class EditController {
                 if (task != null) shell.savedTask(saved, task);
                 else {
                     parent.open(saved, null, false);
-                    shell.message("Saved employee " + saved.code() + ".");
+                    shell.success("Saved employee " + saved.code() + ".");
                 }
             }, this::failed);
         } catch (DateTimeParseException ex) {
@@ -112,7 +113,28 @@ public final class EditController {
     }
 
     private void failed(String text) {
-        error.setText(text);
-        visible(error, true);
+        var key = text.toLowerCase(java.util.Locale.ROOT);
+        Control field = key.contains("email") ? email : key.contains("mobile") ? mobile
+                : key.contains("start date") ? startDate : key.contains("department") ? department
+                : key.contains("position") ? job : key.contains("relationship") ? relationship
+                : key.contains("phone") || key.contains("contact") ?
+                    (contactName.getText().isBlank() || key.startsWith("check contact name") ? contactName : phone)
+                : key.contains("full name") ? fullName : null;
+        if (field == null || (task == Issue.CONTACT && field.getParent() == general)) {
+            FormFeedback.reset(error);
+            error.getStyleClass().add("error");
+            error.setText(text);
+            visible(error, true);
+            return;
+        }
+        FormFeedback.show(error, text, field);
+        Platform.runLater(() -> {
+            var content = scroll.getContent();
+            double extra = content.getBoundsInLocal().getHeight() - scroll.getViewportBounds().getHeight();
+            if (extra > 0) {
+                double y = content.sceneToLocal(field.localToScene(field.getBoundsInLocal())).getMinY();
+                scroll.setVvalue(Math.clamp((y - 55) / extra, 0, 1));
+            }
+        });
     }
 }

@@ -19,6 +19,7 @@ public interface Session extends AutoCloseable {
     Change save(Employee original, Draft draft);
     Change changeStatus(Employee original, String reason);
     Workspace addOption(boolean department, String name);
+    List<String> accountHistory(String username);
     Workspace createAccount(String user, String password, Role role);
     Workspace updateAccount(String user, Role role, boolean enabled);
     void changePassword(String current, String replacement);

@@ -157,9 +157,27 @@ public final class Pilot {
             });
         }
 
+        public List<String> accountHistory(String input) {
+            return run("View account activity", Role.ADMIN, c -> query(c, """
+                    SELECT CONCAT(DATE_FORMAT(a.occurred_at,'%Y-%m-%d %H:%i'), '   ·   ',
+                                  COALESCE(actor.username,'System'), '   ·   ', a.event_name,
+                                  IF(a.outcome='DENIED','   ·   Denied',''))
+                    FROM users target JOIN audit_events a ON
+                        (a.actor_id=target.id OR a.subject_code=CONCAT('User ',target.id))
+                    LEFT JOIN users actor ON actor.id=a.actor_id
+                    WHERE target.username=? ORDER BY a.id DESC LIMIT 30
+                    """, row -> row.getString(1), input));
+        }
+
         public Workspace createAccount(String input, String password, Role newRole) {
             return run("Create account", Role.ADMIN, c -> {
-                long target = create(c, Pilot.username(input), password, newRole);
+                long target;
+                try {
+                    target = create(c, Pilot.username(input), password, newRole);
+                } catch (SQLException ex) {
+                    if (ex.getErrorCode() != 1062) throw ex;
+                    throw new IllegalArgumentException("That username is already taken. Choose another username.", ex);
+                }
                 audit(c, id, "Created " + newRole, "User " + target, true);
                 return files.read(c);
             });

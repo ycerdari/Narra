@@ -22,6 +22,22 @@ class PilotTest {
                 "0917 000 0000", "", "Single", "Regular", LocalDate.of(2025,1,2));
     }
 
+    // Only called on the disposable, initially empty narra_test schema below.
+    private void seedAccounts(Database db) {
+        if (!Boolean.getBoolean("narra.largeDirectory")) return;
+        db.transact(c -> {
+            Database.update(c, """
+                    INSERT INTO users(username, salt, password_hash, iterations, enabled)
+                    SELECT CONCAT('trial.', LPAD(seq, 4, '0')), RANDOM_BYTES(16), RANDOM_BYTES(32),
+                           600000, MOD(seq, 4) <> 0 FROM seq_1_to_998
+                    """);
+            return Database.update(c, """
+                    INSERT INTO user_roles(user_id, role_code)
+                    SELECT id, IF(MOD(id, 3)=0,'OFFICER','REVIEWER') FROM users WHERE username LIKE 'trial.%'
+                    """);
+        });
+    }
+
     @Test void localPilot() throws Exception {
         var url = System.getenv("NARRA_TEST_URL");
         var user = System.getenv("NARRA_TEST_USER");
@@ -47,7 +63,7 @@ class PilotTest {
         var pilot = new Pilot(appDb, token);
         assertThrows(IllegalArgumentException.class, () -> pilot.bootstrap("user1", pass, "invalid"));
         boolean ui = Boolean.getBoolean("narra.uiTests");
-        if (ui) new io.github.ycerdari.narra.shell.ShellSmokeTest().exercise(pilot, pass, token);
+        if (ui) new io.github.ycerdari.narra.shell.ShellSmokeTest().exercise(pilot, pass, token, () -> seedAccounts(db));
         else pilot.bootstrap("owner", pass, token);
         assertThrows(IllegalArgumentException.class, () -> pilot.bootstrap("user1", pass, token));
         assertThrows(IllegalArgumentException.class, () -> pilot.signIn("owner", "invalid"));
@@ -81,6 +97,9 @@ class PilotTest {
             owner.addOption(false, "Trainer");
             var editor = pilot.signIn("editor", pass);
             var reader = pilot.signIn("reader", pass);
+            assertThrows(SecurityException.class, () -> reader.accountHistory("owner"));
+            assertThrows(SecurityException.class, () -> editor.accountHistory("reader"));
+            assertTrue(owner.accountHistory("reader").stream().anyMatch(line -> line.contains("Created Read-only reviewer")));
             var before = editor.load().get("0023");
             assertTrue(reader.load().get("0024").phone().isBlank());
             assertTrue(reader.load().history().isEmpty());

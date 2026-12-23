@@ -4,6 +4,7 @@ import io.github.ycerdari.narra.domain.Employee;
 import io.github.ycerdari.narra.domain.Workspace;
 import io.github.ycerdari.narra.domain.Workspace.Issue;
 import io.github.ycerdari.narra.shell.ShellController;
+import io.github.ycerdari.narra.shell.SaveDialog;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
@@ -292,17 +293,31 @@ public final class EmployeeController {
 
     @FXML private void changeStatus() {
         String action = archive.getText();
-        TextInputDialog input = new TextInputDialog();
-        input.initOwner(file.getScene().getWindow());
-        input.setTitle("Narra");
-        input.setHeaderText(action + " for " + person.name() + "?");
-        input.setContentText("Reason");
-        input.getDialogPane().getStylesheets().setAll(file.getScene().getRoot().getStylesheets());
-        input.showAndWait().ifPresent(reason -> shell.work(() -> shell.session().changeStatus(person, reason), change -> {
-            shell.replace(change.workspace());
-            open(change.saved(), null, false);
-            shell.message(change.saved().active() ? "Employee reactivated." : "Employee marked inactive.");
-        }, shell::message));
+        var employee = person;
+        var reason = new TextField();
+        reason.setAccessibleText("Reason");
+        reason.setPromptText("Reason for this change");
+        var form = new VBox(6, new Label("Reason"), reason);
+        class StatusForm {
+            final SaveDialog dialog = new SaveDialog(shell, archive, action + " for " + employee.name() + "?",
+                            action, form, this::save);
+            void save() {
+                String text = reason.getText().strip();
+                if (text.isEmpty() || text.length() > 160) {
+                    dialog.error(reason, "Enter a reason of 1 to 160 characters.");
+                    return;
+                }
+                var session = shell.session();
+                dialog.busy();
+                shell.work(() -> session.changeStatus(employee, text), change -> {
+                    dialog.finish();
+                    shell.replace(change.workspace());
+                    open(change.saved(), null, false);
+                    shell.success(change.saved().active() ? "Employee reactivated." : "Employee marked inactive.");
+                }, error -> dialog.error(reason, error));
+            }
+        }
+        new StatusForm().dialog.show();
     }
 
     @FXML public void add() { begin(null, null); }

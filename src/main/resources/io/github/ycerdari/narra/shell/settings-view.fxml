@@ -22,16 +22,7 @@
         <VBox fx:id="administration" spacing="14">
             <Button fx:id="examples" text="Load example employees" styleClass="primary"/>
             <Separator/>
-            <HBox alignment="CENTER_LEFT" spacing="16">
-                <Label text="Account access" styleClass="h2"/>
-                <Button fx:id="addAccount" text="New account" styleClass="outlined"/>
-            </HBox>
-            <ComboBox fx:id="accounts" promptText="Select a local account" prefWidth="470" accessibleText="Accounts"/>
-            <HBox spacing="12" alignment="CENTER_LEFT">
-                <ComboBox fx:id="role" prefWidth="200" promptText="Role" accessibleText="Account role"/>
-                <CheckBox fx:id="enabled" text="Enabled"/>
-                <Button fx:id="updateAccount" text="Apply access" styleClass="outlined"/>
-            </HBox>
+            <Button fx:id="manage" text="Manage accounts" styleClass="outlined"/>
             <Separator/>
             <Label text="Departments and positions" styleClass="h2"/>
             <HBox spacing="10">
@@ -40,6 +31,7 @@
                 <Button fx:id="addOption" text="Add" styleClass="outlined"/>
             </HBox>
             <Separator/>
+            <Label fx:id="feedback" visible="false" managed="false" wrapText="true"/>
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <Label text="Activity" styleClass="h2"/>
                 <Label text="Last 100 events" styleClass="muted"/>

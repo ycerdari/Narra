@@ -19,6 +19,15 @@ public final class WelcomeController {
         enter.setOnAction(e -> {
             String pass = password.getText();
             String secret = creating ? token.getText() : null;
+            if (username.getText().isBlank()) { failed("Enter your username."); return; }
+            if (pass.isBlank()) { failed("Enter your passphrase."); return; }
+            if (creating && (pass.strip().length() < 15 || pass.length() > 256)) {
+                failed("Use a passphrase of 15 to 256 characters.");
+                return;
+            }
+            if (creating && secret.isBlank()) { failed("Enter your setup token."); return; }
+            FormFeedback.reset(explanation);
+            Visuals.visible(explanation, true);
             password.clear();
             token.clear();
             explanation.setText("Opening local workspace…");
@@ -35,6 +44,8 @@ public final class WelcomeController {
 
     private void mode(boolean create) {
         creating = create;
+        FormFeedback.reset(explanation);
+        Visuals.visible(explanation, true);
         Visuals.visible(token, create);
         password.clear();
         token.clear();
@@ -52,8 +63,9 @@ public final class WelcomeController {
     }
 
     void failed(String message) {
-        explanation.setText(message);
-        password.requestFocus();
+        var key = message.toLowerCase(java.util.Locale.ROOT);
+        FormFeedback.show(explanation, message, key.contains("username") ? username :
+                creating && key.contains("token") ? token : password);
     }
 
     void theme(boolean dark) {

@@ -103,3 +103,16 @@
 .root:short-window .actions { -fx-padding: 8 16; }
 .root:short-window .filters { -fx-padding: 6 12; -fx-spacing: 6; }
 .root:short-window .profile { -fx-padding: 12 18; -fx-spacing: 9; }
+
+/* Keep field problems legible when focus returns in either theme. */
+.text-field.invalid, .combo-box.invalid {
+    -fx-border-color: -error;
+    -fx-effect: none;
+}
+.notice { -fx-background-color: -chrome; -fx-padding: 10 18; }
+#accountList .list-cell { -fx-padding: 12 16; }
+#accountList .list-cell:filled:selected .strong { -fx-text-fill: -jade; }
+#accountDetail .pad { -fx-padding: 22 26; }
+.dialog-pane .button-bar { -fx-padding: 4 8 10 8; }
+.root:short-window .rail { -fx-spacing: 0; -fx-padding: 4; }
+.root:short-window .nav { -fx-min-height: 52; -fx-pref-height: 52; }

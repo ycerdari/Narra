@@ -43,16 +43,17 @@ public final class ShellController {
     @FXML private Button submitSearch;
     @FXML private VBox rail;
     @FXML private StackPane pages;
-    @FXML private Parent today, people, reports, settings, welcome;
+    @FXML private Parent today, people, reports, accounts, settings, welcome;
     @FXML private WelcomeController welcomeController;
     @FXML private TodayController todayController;
     @FXML private EmployeeController peopleController;
     @FXML private ReportsController reportsController;
     @FXML private SettingsController settingsController;
+    @FXML private AccountsController accountsController;
     @FXML private Label message;
     @FXML private TextField search;
     @FXML private ImageView mark;
-    @FXML private Button todayNav, peopleNav, reportsNav, settingsNav, appearance, lock;
+    @FXML private Button todayNav, peopleNav, reportsNav, accountsNav, settingsNav, appearance, lock;
 
     public void start(Stage stage, Supplier<Pilot> connection) {
         this.connection = connection;
@@ -67,6 +68,7 @@ public final class ShellController {
         icon(todayNav, "today");
         icon(peopleNav, "people");
         icon(reportsNav, "reports");
+        icon(accountsNav, "accounts");
         icon(settingsNav, "settings");
         icon(lock, "lock");
         icon(submitSearch, "search");
@@ -75,6 +77,7 @@ public final class ShellController {
         reportsController.init(this);
         welcomeController.init(this);
         settingsController.init(this);
+        accountsController.init(this);
         try {
             theme = Theme.valueOf(display.get("mode", "SYSTEM"));
         } catch (IllegalArgumentException e) {
@@ -126,7 +129,17 @@ public final class ShellController {
     }
 
     public Workspace data() { return data; }
-    public void message(String text) { message.setText(text); }
+    private SaveDialog activeDialog;
+    public void activeDialog(SaveDialog dialog) { activeDialog = dialog; }
+
+    public void message(String text) {
+        message.getStyleClass().removeAll("error", "accent");
+        message.setText(text);
+        message.setTooltip(new Tooltip(text));
+    }
+
+    public void success(String text) { message(text); message.getStyleClass().add("accent"); }
+    public void failure(String text) { message(text); message.getStyleClass().add("error"); }
 
     @FXML private void lockSession() { lock(); }
     void lock() {
@@ -135,6 +148,7 @@ public final class ShellController {
     }
 
     private void signOut(String reason) {
+        if (activeDialog != null) activeDialog.expire();
         if (session != null) session.close();
         session = null;
         current = null;
@@ -144,6 +158,8 @@ public final class ShellController {
         todayController.showPending();
         reportsController.clear();
         settingsController.clear();
+        accountsController.clear();
+        visible(accountsNav, false);
         operator.setText("Signed out");
         showWelcome();
         welcomeController.reset(reason);
@@ -185,6 +201,7 @@ public final class ShellController {
             welcomeController.reset("");
             operator.setText(session.username() + "   /   " + session.role());
             visible(todayNav, !reviewer());
+            visible(accountsNav, admin());
             replace(login.workspace());
             enter();
         }, welcomeController::failed);
@@ -195,6 +212,7 @@ public final class ShellController {
         peopleController.configure();
         reportsController.configure();
         settingsController.configure();
+        accountsController.configure();
     }
 
     public void refresh() {
@@ -206,7 +224,7 @@ public final class ShellController {
             if (current == people) peopleController.refresh();
             if (current == reports) reportsController.refresh();
             message("Refreshed from local MariaDB.");
-        }, this::message);
+        }, this::failure);
     }
 
     private void showWelcome() {
@@ -261,7 +279,7 @@ public final class ShellController {
         peopleController.closeEditor();
         current = next;
         for (var page : pages.getChildren()) page.setVisible(page == next);
-        selected(active, todayNav, peopleNav, reportsNav, settingsNav);
+        selected(active, todayNav, peopleNav, reportsNav, accountsNav, settingsNav);
         message("Local workspace");
         return true;
     }
@@ -274,6 +292,9 @@ public final class ShellController {
     }
     @FXML public void showReports() {
         if (navigate(reports, reportsNav)) reportsController.refresh();
+    }
+    @FXML void showAccounts() {
+        if (session != null && admin() && navigate(accounts, accountsNav)) refresh();
     }
     @FXML private void showSettings() { if (navigate(settings, settingsNav)) refresh(); }
 

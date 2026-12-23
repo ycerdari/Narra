@@ -28,7 +28,7 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **feature/laptop-pilot** for the local MariaDB application.
+Use branch **feature/step-12-desktop-polish** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -37,11 +37,33 @@ Someone with direct database or laptop access can bypass desktop controls.
 Keep the existing EmployAPP database separate. No script should target `hrdb`.
 This branch contains source and Windows launch scripts. It requires a JDK and MariaDB.
 
+### Step 12 for an existing laptop
+
+Close Narra. In IntelliJ IDEA, choose **Git → Fetch** and check out
+**origin/feature/step-12-desktop-polish**. Double-click **Narra.cmd** and sign in
+with your existing account. Step 12 uses the same four migrations and database grants.
+
+1. As an administrator, open **Accounts** in the sidebar or **Settings → Manage accounts**.
+   Type part of a username and combine role and status filters. **Clear filters** resets the list.
+2. Choose **New account**. Enter a username, a role and two different passphrases.
+   Click **Create account**. Verify that the dialog stays open, the confirmation field
+   highlights the mismatch and the other entries remain. Correct it and submit once.
+   Check that the saved account is selected and that the creation appears under **Recent activity**.
+3. Select another local account, adjust role or sign-in status, then choose **Apply access**
+   and review the confirmation. Only administrators can manage other users.
+   **Settings → Change passphrase** changes your own passphrase.
+4. Check both themes. Test the same mismatch in **Change passphrase**, then cancel.
+   In People, a missing reason for a status change should keep the dialog open.
+
+Accounts uses a virtualized list with local filtering over the current account snapshot.
+**Refresh** reloads the directory. The detail pane shows up to 30 recent actions by
+the selected account or changes to that account. Settings retains the global activity list.
+
 ### First run on Windows
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/laptop-pilot** and choose **Checkout**. Reload the Maven project.
+   **feature/step-12-desktop-polish** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -146,6 +168,7 @@ individually. Keep controller names, action bindings and `fx:id` values intact.
 | [people/employee-view.fxml](src/main/resources/io/github/ycerdari/narra/people/employee-view.fxml) | Employee list and 201 file |
 | [people/edit-view.fxml](src/main/resources/io/github/ycerdari/narra/people/edit-view.fxml) | New file and edit form |
 | [shell/reports-view.fxml](src/main/resources/io/github/ycerdari/narra/shell/reports-view.fxml) | Directory report |
+| [shell/accounts-view.fxml](src/main/resources/io/github/ycerdari/narra/shell/accounts-view.fxml) | Search, permissions and individual account activity |
 | [shell/settings-view.fxml](src/main/resources/io/github/ycerdari/narra/shell/settings-view.fxml) | Appearance, account access and activity |
 
 The Jade palette lives in `styles/light.css` and `styles/dark.css`.
@@ -204,6 +227,8 @@ removal leaves the contact and employee revision unchanged.
 ```powershell
 .\mvnw.cmd "-Dnarra.integration=true" "-Dnarra.uiTests=true" clean verify
 ```
+
+Add `"-Dnarra.largeDirectory=true"` to the UI test command to populate 998 extra synthetic accounts in the test database and check the directory at 1,000 accounts.
 
 The suite runs Flyway twice, tests authorization, simultaneous hires, a simulated
 write interruption, stale versions, archive/reactivation and persistence across

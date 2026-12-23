@@ -40,7 +40,7 @@ public final class ShellSmokeTest {
         fail("The window did not finish the operation");
     }
 
-    public void exercise(Pilot pilot, String pass, String token) throws Exception {
+    public void exercise(Pilot pilot, String pass, String token, Runnable seedAccounts) throws Exception {
         Platform.startup(() -> {});
         try {
             fx(() -> {
@@ -119,15 +119,35 @@ public final class ShellSmokeTest {
             pair("settings");
             fx(() -> { ((ScrollPane)node("#settings")).setVvalue(1); return null; });
             pair("access");
+            click("#settings #password");
+            credentials(pass, false);
+            seedAccounts.run();
+            click("#accountsNav");
+            click("#addAccount");
+            credentials(pass, true);
+            assertTrue(fx(() -> ((Label)node("#selectedName")).getText().equals("reader")));
+            assertTrue(fx(() -> ((Label)node("#notice")).getText().contains("created")));
+            if (Boolean.getBoolean("narra.largeDirectory"))
+                assertEquals(1000, fx(() -> ((ListView<?>)node("#accountList")).getItems().size()));
+            pair("accounts");
+            toggleAccess(false);
+            toggleAccess(true);
+            type("#accountSearch", "REAd");
+            assertEquals(1, fx(() -> ((ListView<?>)node("#accountList")).getItems().size()));
+            fx(() -> {
+                ((ComboBox<?>)node("#statusFilter")).getSelectionModel().select(2);
+                assertTrue(((ListView<?>)node("#accountList")).getItems().isEmpty());
+                assertFalse(node("#accountDetail").isVisible());
+                return null;
+            });
             click("#header #lock");
             assertTrue(fx(() -> node("#welcome").isVisible()));
             assertFalse(fx(() -> node("#people").isVisible()));
-            try (var admin = pilot.signIn("owner", pass)) {
-                admin.createAccount("reader", pass, io.github.ycerdari.narra.domain.Workspace.Role.REVIEWER);
-            }
             login("reader", pass);
             assertTrue(fx(() -> node("#people").isVisible()));
             assertFalse(fx(() -> node("#people #create").isVisible()));
+            assertFalse(fx(() -> node("#accountsNav").isVisible()));
+            assertTrue(fx(() -> ((ListView<?>)node("#accountList")).getItems().isEmpty()));
             click("#reportsNav");
             assertTrue(fx(() -> node("#pdf").isDisabled()));
             snap("reviewer");
@@ -137,6 +157,58 @@ public final class ShellSmokeTest {
             fx(() -> { if (stage != null) stage.hide(); return null; });
             Platform.exit();
         }
+    }
+
+    private void toggleAccess(boolean expected) throws Exception {
+        click("#accounts #enabled");
+        fx(() -> {
+            Platform.runLater(() -> {
+                var pane = dialog();
+                ((Button)pane.lookupButton(pane.getButtonTypes().getFirst())).fire();
+            });
+            ((Button)node("#updateAccount")).fire();
+            return null;
+        });
+        ready();
+        assertEquals(expected, fx(() -> ((CheckBox)node("#accounts #enabled")).isSelected()));
+        assertTrue(fx(() -> ((Label)node("#notice")).getText().contains("Updated access")));
+    }
+
+    private DialogPane dialog() {
+        return Window.getWindows().stream().map(w -> w.getScene().getRoot())
+                .filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().orElseThrow();
+    }
+
+    private void credentials(String pass, boolean create) throws Exception {
+        fx(() -> {
+            var pane = dialog();
+            ((TextField)pane.lookup(create ? "#localName" : "#oldPass")).setText(create ? "owner" : pass);
+            ((TextField)pane.lookup("#newPass")).setText(create ? pass : pass + "test");
+            var repeat = (TextField)pane.lookup("#confirmPass");
+            repeat.setText("different");
+            var submit = (Button)pane.lookup("#submitForm");
+            submit.fire();
+            assertSame(pane, dialog());
+            assertTrue(((Label)pane.lookup("#dialogFeedback")).getText().contains("do not match"));
+            assertTrue(repeat.getText().isEmpty());
+            if (create) {
+                assertEquals("owner", ((TextField)pane.lookup("#localName")).getText());
+                repeat.setText(pass);
+                submit.fire();
+            } else ((Button)pane.lookupButton(ButtonType.CANCEL)).fire();
+            return null;
+        });
+        ready();
+        if (!create) return;
+        fx(() -> {
+            var pane = dialog();
+            assertTrue(((Label)pane.lookup("#dialogFeedback")).getText().contains("already taken"));
+            ((TextField)pane.lookup("#localName")).setText("reader");
+            ((Button)pane.lookup("#submitForm")).fire();
+            return null;
+        });
+        ready();
+        assertFalse(fx(() -> Window.getWindows().stream().anyMatch(w -> w.getScene().getRoot() instanceof DialogPane)));
     }
 
     private void login(String user, String password) throws Exception {

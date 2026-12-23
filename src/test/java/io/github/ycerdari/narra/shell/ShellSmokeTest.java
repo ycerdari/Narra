@@ -7,7 +7,9 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.PixelFormat;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
 import javax.imageio.ImageIO;
@@ -46,6 +48,10 @@ public final class ShellSmokeTest {
                 stage = new Stage();
                 new NarraApplication().start(stage, () -> pilot);
                 scene = stage.getScene();
+                if (!Boolean.getBoolean("javafx.enablePreview")) {
+                    assertEquals(StageStyle.DECORATED, stage.getStyle());
+                    assertSame(node("#header"), ((BorderPane)scene.getRoot()).getTop());
+                }
                 return null;
             });
             snap("welcome");

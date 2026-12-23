@@ -68,6 +68,10 @@ This branch contains source and Windows launch scripts. It requires a JDK and Ma
 
 ### Configuration
 
+Narra uses the standard Windows title bar by default. The integrated title bar
+requires a supported Windows system and the optional JavaFX VM flag
+`-Djavafx.enablePreview=true`. No preview flag is needed to launch the pilot.
+
 | Windows variable | Value or purpose |
 |---|---|
 | NARRA_DB_URL and FLYWAY_URL | Same local URL, e.g. `jdbc:mariadb://localhost:3306/narra_dev` |

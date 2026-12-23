@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.List;
+import java.util.Properties;
 import java.util.prefs.Preferences;
 
 import static io.github.ycerdari.narra.shell.Visuals.*;
@@ -99,12 +100,17 @@ public final class ShellController {
         showWelcome();
     }
 
-    // Keep the preview API isolated. The same FXML row works below a standard native caption.
+    // Windows can support extended windows even when JavaFX 25 forbids the preview API.
+    static boolean wantsExtendedCaption(Properties properties) {
+        return properties.getProperty("os.name", "").startsWith("Windows")
+                && Boolean.parseBoolean(properties.getProperty("javafx.enablePreview"))
+                && !Boolean.parseBoolean(properties.getProperty("narra.nativeTitleBar"));
+    }
+
     @SuppressWarnings("deprecation")
     private void installCaption() {
-        if (System.getProperty("os.name").startsWith("Windows")
-                && Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW)
-                && !Boolean.getBoolean("narra.nativeTitleBar")) {
+        if (wantsExtendedCaption(System.getProperties())
+                && Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW)) {
             stage.initStyle(StageStyle.EXTENDED);
             frame.setTop(null);
             var bar = new HeaderBar();

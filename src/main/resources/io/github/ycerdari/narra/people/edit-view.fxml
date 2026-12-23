@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.people.EditController" prefWidth="690" prefHeight="640" styleClass="surface">
+    <center>
+        <ScrollPane fx:id="scroll" fitToWidth="true" hbarPolicy="NEVER">
+            <VBox spacing="16" styleClass="pad">
+                <Label fx:id="crumb" text="People    /    0023" styleClass="muted"/>
+                <Label fx:id="heading" text="Edit employee" styleClass="title"/>
+                <VBox fx:id="general" spacing="7">
+                    <Label text="Full name"/>
+                    <TextField fx:id="fullName" promptText="Full name"/>
+                    <Label text="Position"/>
+                    <TextField fx:id="job" promptText="Position"/>
+                    <Label text="Department"/>
+                    <ComboBox fx:id="department" accessibleText="Department" maxWidth="Infinity"/>
+                    <Label text="Work email"/>
+                    <TextField fx:id="email" promptText="name@example.com"/>
+                    <Separator/>
+                    <Label text="Emergency contact" styleClass="h2"/>
+                </VBox>
+                <VBox spacing="7">
+                    <Label text="Contact name"/>
+                    <TextField fx:id="contactName" promptText="Contact name"/>
+                    <Label text="Relationship"/>
+                    <TextField fx:id="relationship" promptText="Relationship"/>
+                    <Label text="Phone number"/>
+                    <TextField fx:id="phone" promptText="Phone number"/>
+                </VBox>
+                <Label styleClass="muted" text="Session only. Enter fictional details."/>
+            </VBox>
+        </ScrollPane>
+    </center>
+    <bottom>
+        <VBox styleClass="actions" spacing="9">
+            <Label fx:id="error" wrapText="true" styleClass="error" managed="false" visible="false"/>
+            <HBox alignment="CENTER_RIGHT" spacing="12">
+                <Button fx:id="cancel" text="Cancel" styleClass="outlined"/>
+                <Button fx:id="save" text="Save changes" styleClass="primary"/>
+            </HBox>
+        </VBox>
+    </bottom>
+</BorderPane>

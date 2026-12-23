@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.shell.SettingsController"
+            prefWidth="1150" prefHeight="670" fitToWidth="true" hbarPolicy="NEVER">
+    <VBox styleClass="pad" spacing="20">
+        <Label text="Settings" styleClass="title"/>
+        <Label text="Appearance" styleClass="h2"/>
+        <Label text="System follows the computer’s color preference. Your choice is saved on this computer." styleClass="subtle" wrapText="true"/>
+        <HBox spacing="14">
+            <ToggleButton fx:id="light" text="Light" contentDisplay="TOP" styleClass="choice"/>
+            <ToggleButton fx:id="dark" text="Dark" contentDisplay="TOP" styleClass="choice"/>
+            <ToggleButton fx:id="system" text="System" contentDisplay="TOP" styleClass="choice"/>
+        </HBox>
+        <CheckBox fx:id="compact" text="Use compact directory and task rows"/>
+        <Separator/>
+        <Label text="Luntian Studio" styleClass="h2"/>
+        <Label text="This demo uses fictional records in memory. No connection to MariaDB is made. Anyone can resume a hidden workspace without a password." wrapText="true" styleClass="subtle"/>
+        <HBox spacing="12">
+            <Button fx:id="lock" text="Hide workspace" styleClass="outlined"/>
+            <Button fx:id="reset" text="Reset sample records" styleClass="outlined"/>
+        </HBox>
+        <Label text="Narra    /    Desktop shell    •    Step 11.5" styleClass="muted"/>
+    </VBox>
+</ScrollPane>

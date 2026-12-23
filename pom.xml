@@ -71,6 +71,13 @@
                 </configuration>
             </plugin>
 
+            <!-- Discover JUnit 5 tests with the Maven wrapper as well. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+
             <!-- JavaFX Application Launcher -->
             <plugin>
                 <groupId>org.openjfx</groupId>
@@ -78,7 +85,7 @@
                 <version>0.0.8</version>
 
                 <configuration>
-                    <mainClass>io.github.ycerdari.narra/io.github.ycerdari.narra.HelloApplication</mainClass>
+                    <mainClass>io.github.ycerdari.narra/io.github.ycerdari.narra.NarraApplication</mainClass>
                     <launcher>narra</launcher>
                     <jlinkZipName>narra</jlinkZipName>
                     <jlinkImageName>narra</jlinkImageName>

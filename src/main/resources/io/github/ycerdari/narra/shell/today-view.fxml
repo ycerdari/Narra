@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.shell.TodayController"
+            prefWidth="1150" prefHeight="670" styleClass="surface">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="commands">
+            <Button fx:id="create" text="New employee" styleClass="primary"/>
+            <Button fx:id="refresh" text="Refresh" onAction="#refresh"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ToggleButton fx:id="detailsToggle" text="Details" selected="true"/>
+        </HBox>
+    </top>
+    <center>
+        <SplitPane fx:id="split" dividerPositions="0.624">
+            <VBox minWidth="335">
+                <HBox alignment="CENTER_LEFT" styleClass="page-heading" spacing="8">
+                    <VBox spacing="6" alignment="CENTER_LEFT">
+                        <Label text="Today" styleClass="title"/>
+                        <Label fx:id="date" text="23 December 2026" styleClass="subtle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <ImageView fx:id="bay" fitWidth="305" fitHeight="102"/>
+                </HBox>
+                <HBox styleClass="tabs" spacing="15" minHeight="-Infinity">
+                    <Button fx:id="pending" text="Needs review" styleClass="pivot" onAction="#showPending"/>
+                    <Button fx:id="recent" text="Recent changes" styleClass="pivot" onAction="#showRecent"/>
+                </HBox>
+                <ListView fx:id="rows" VBox.vgrow="ALWAYS" accessibleText="Today's tasks"/>
+            </VBox>
+            <ScrollPane fx:id="detailPane" fitToWidth="true" minWidth="296" hbarPolicy="NEVER">
+                <VBox fx:id="detail" styleClass="pad" spacing="17">
+                    <Label text="Selected task" styleClass="subtle"/>
+                </VBox>
+            </ScrollPane>
+        </SplitPane>
+    </center>
+</BorderPane>

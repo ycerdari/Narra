@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<HBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.shell.WelcomeController"
+      alignment="CENTER" prefWidth="1150" prefHeight="700" styleClass="surface">
+    <StackPane fx:id="illustration" minWidth="0" styleClass="sky">
+        <ImageView fx:id="waterfront" managed="false"/>
+    </StackPane>
+    <StackPane HBox.hgrow="ALWAYS" minWidth="390">
+        <VBox alignment="CENTER_LEFT" maxWidth="380" maxHeight="-Infinity" spacing="17" styleClass="sign-in">
+            <ImageView fx:id="brand" fitWidth="178" fitHeight="51"/>
+            <Label fx:id="heading" text="Welcome to Narra" styleClass="title"/>
+            <Label text="Luntian Studio    /    HR Administrator" styleClass="strong"/>
+            <Label fx:id="explanation" text="Try the desktop with fictional employee records. No password or database is needed." wrapText="true" styleClass="subtle"/>
+            <Button fx:id="enter" text="Open demo workspace" maxWidth="Infinity" styleClass="primary, large"/>
+            <Label text="Use sample data only. Changes reset when you quit." styleClass="muted" wrapText="true"/>
+        </VBox>
+    </StackPane>
+</HBox>

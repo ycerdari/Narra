@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.ycerdari.narra.people.EmployeeController"
+            prefWidth="1150" prefHeight="670" styleClass="surface">
+    <top>
+        <HBox fx:id="commands" styleClass="commands" spacing="8" alignment="CENTER_LEFT">
+            <Button fx:id="back" text="Employees" onAction="#listOnly" managed="false" visible="false"/>
+            <Button fx:id="create" text="New employee" onAction="#add" styleClass="primary"/>
+            <Button fx:id="edit" text="Edit" onAction="#edit"/>
+            <Button fx:id="report" text="Directory report"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="archive" text="Mark inactive" onAction="#changeStatus"/>
+        </HBox>
+    </top>
+    <center>
+        <SplitPane fx:id="split" dividerPositions="0.307">
+            <VBox fx:id="directory" minWidth="274">
+                <VBox styleClass="filters" spacing="10">
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="Employees" styleClass="h2"/>
+                        <Label fx:id="count" styleClass="subtle"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="sort" text="ID" onAction="#sort" accessibleText="Change directory sort"/>
+                    </HBox>
+                    <TextField fx:id="find" promptText="Find by name or ID" accessibleText="Find by name or ID"/>
+                    <HBox spacing="7">
+                        <ComboBox fx:id="department" accessibleText="Department" HBox.hgrow="ALWAYS" minWidth="100" maxWidth="Infinity"/>
+                        <ComboBox fx:id="status" accessibleText="Employee status" prefWidth="106" minWidth="97"/>
+                    </HBox>
+                </VBox>
+                <ListView fx:id="rows" VBox.vgrow="ALWAYS" accessibleText="Employee directory"/>
+            </VBox>
+            <StackPane fx:id="details" minWidth="450">
+                <ScrollPane fx:id="file" fitToWidth="true" hbarPolicy="NEVER">
+                    <VBox>
+                        <VBox styleClass="profile" spacing="16">
+                            <Label fx:id="crumb" text="People   /   Employee Masterfile" styleClass="muted"/>
+                            <HBox spacing="17" alignment="CENTER_LEFT">
+                                <StackPane fx:id="picture" minWidth="-Infinity"/>
+                                <VBox alignment="CENTER_LEFT" spacing="7" HBox.hgrow="ALWAYS">
+                                    <Label fx:id="name" text="Employee name" styleClass="title" wrapText="true"/>
+                                    <Label fx:id="position" text="Position" wrapText="true"/>
+                                    <Label fx:id="code" styleClass="accent"/>
+                                </VBox>
+                                <ImageView fx:id="skyline" fitWidth="279" fitHeight="93"/>
+                            </HBox>
+                        </VBox>
+                        <HBox styleClass="tabs" spacing="20">
+                            <Button fx:id="record" text="201 File" onAction="#record" styleClass="pivot"/>
+                            <Button fx:id="privateTab" text="Pay &amp; IDs" onAction="#restricted" styleClass="pivot"/>
+                            <Button fx:id="history" text="History" onAction="#history" styleClass="pivot"/>
+                        </HBox>
+                        <VBox fx:id="content" styleClass="pad" spacing="15"/>
+                    </VBox>
+                </ScrollPane>
+                <fx:include fx:id="editor" source="edit-view.fxml" visible="false" managed="false"/>
+                <Label fx:id="empty" text="No employee selected" visible="false" managed="false" styleClass="subtle"/>
+            </StackPane>
+        </SplitPane>
+    </center>
+</BorderPane>

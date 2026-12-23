@@ -1,0 +1,31 @@
+package io.github.ycerdari.narra;
+
+import io.github.ycerdari.narra.shell.ShellController;
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Scene;
+import javafx.stage.Screen;
+import javafx.stage.Stage;
+
+public final class NarraApplication extends Application {
+    @Override
+    public void start(Stage stage) throws Exception {
+        Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+        var loader = new FXMLLoader(NarraApplication.class.getResource("shell/main-view.fxml"));
+        var scene = new Scene(loader.load(), Math.min(1280, bounds.getWidth() - 32),
+                Math.min(800, bounds.getHeight() - 64));
+        stage.setScene(scene);
+        stage.setMinWidth(Math.min(820, bounds.getWidth()));
+        stage.setMinHeight(Math.min(510, bounds.getHeight()));
+        stage.setTitle("Narra  ·  Luntian Studio  ·  Demo");
+        ShellController shell = loader.getController();
+        shell.start(stage);
+        stage.show();
+        stage.centerOnScreen();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}

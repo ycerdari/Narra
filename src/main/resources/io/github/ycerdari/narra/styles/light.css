@@ -1,0 +1,22 @@
+.root {
+    -window: #F8F8F4;
+    -surface: #FFFFFF;
+    -chrome: #EDF5EF;
+    -line: #D3DED7;
+    -ink: #142C24;
+    -quiet: #4C6058;
+    -jade: #006344;
+    -on-jade: #FFFFFF;
+    -pick: #DEF2E7;
+    -hover: #EFF6F2;
+    -error: #A43122;
+    -focus: #007C61;
+    -fx-base: -surface;
+    -fx-background: -surface;
+    -fx-control-inner-background: -surface;
+    -fx-text-base-color: -ink;
+    -fx-text-background-color: -ink;
+    -fx-accent: -jade;
+    -fx-focus-color: -focus;
+    -fx-faint-focus-color: transparent;
+}

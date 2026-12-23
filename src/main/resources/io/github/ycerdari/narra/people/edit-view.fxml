@@ -11,11 +11,19 @@
                     <Label text="Full name"/>
                     <TextField fx:id="fullName" promptText="Full name"/>
                     <Label text="Position"/>
-                    <TextField fx:id="job" promptText="Position"/>
+                    <ComboBox fx:id="job" promptText="Unassigned" accessibleText="Position" maxWidth="Infinity"/>
                     <Label text="Department"/>
                     <ComboBox fx:id="department" accessibleText="Department" maxWidth="Infinity"/>
                     <Label text="Work email"/>
                     <TextField fx:id="email" promptText="name@example.com"/>
+                    <Label text="Mobile number"/>
+                    <TextField fx:id="mobile" promptText="Mobile number"/>
+                    <Label text="Civil status"/>
+                    <ComboBox fx:id="civil" maxWidth="Infinity" accessibleText="Civil status"/>
+                    <Label text="Employment type"/>
+                    <ComboBox fx:id="type" maxWidth="Infinity" accessibleText="Employment type"/>
+                    <Label text="Employment start date"/>
+                    <TextField fx:id="startDate" promptText="YYYY-MM-DD"/>
                     <Separator/>
                     <Label text="Emergency contact" styleClass="h2"/>
                 </VBox>
@@ -27,7 +35,7 @@
                     <Label text="Phone number"/>
                     <TextField fx:id="phone" promptText="Phone number"/>
                 </VBox>
-                <Label styleClass="muted" text="Session only. Enter fictional details."/>
+                <Label styleClass="muted" text="Saved on this laptop. Use fictional details only."/>
             </VBox>
         </ScrollPane>
     </center>

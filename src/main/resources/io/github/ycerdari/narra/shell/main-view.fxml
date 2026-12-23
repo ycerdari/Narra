@@ -18,7 +18,7 @@
             </HBox>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="appearance" onAction="#toggleTheme" styleClass="icon-button" accessibleText="Change theme"/>
-            <Button fx:id="lock" text="Hide" onAction="#lockSession" styleClass="flat" minWidth="-Infinity"/>
+            <Button fx:id="lock" text="Lock" onAction="#lockSession" styleClass="flat" minWidth="-Infinity"/>
         </HBox>
     </top>
     <left>
@@ -42,11 +42,11 @@
     <bottom>
         <HBox fx:id="status" alignment="CENTER_LEFT" spacing="12" styleClass="status">
             <Region styleClass="dot"/>
-            <Label text="Demo workspace" styleClass="strong"/>
+            <Label text="Local MariaDB" styleClass="strong"/>
             <Separator orientation="VERTICAL" maxHeight="16"/>
-            <Label fx:id="message" text="Sample changes last until you quit."/>
+            <Label fx:id="message" text="Local workspace"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="HR Administrator" minWidth="-Infinity"/>
+            <Label fx:id="operator" text="Signed out" minWidth="-Infinity"/>
         </HBox>
     </bottom>
 </BorderPane>

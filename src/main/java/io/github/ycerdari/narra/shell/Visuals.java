@@ -1,6 +1,6 @@
 package io.github.ycerdari.narra.shell;
 
-import io.github.ycerdari.narra.demo.Employee;
+import io.github.ycerdari.narra.domain.Employee;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;

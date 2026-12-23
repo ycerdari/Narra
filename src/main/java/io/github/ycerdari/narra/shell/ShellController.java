@@ -1,8 +1,8 @@
 package io.github.ycerdari.narra.shell;
 
-import io.github.ycerdari.narra.demo.Employee;
-import io.github.ycerdari.narra.demo.Workspace;
-import io.github.ycerdari.narra.demo.Workspace.Issue;
+import io.github.ycerdari.narra.domain.Employee;
+import io.github.ycerdari.narra.domain.Workspace;
+import io.github.ycerdari.narra.domain.Workspace.Issue;
 import io.github.ycerdari.narra.people.EmployeeController;
 import javafx.application.*;
 import javafx.fxml.FXML;
@@ -13,6 +13,12 @@ import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.stage.*;
 
+import io.github.ycerdari.narra.pilot.Pilot;
+import io.github.ycerdari.narra.pilot.Session;
+import io.github.ycerdari.narra.domain.Workspace.Role;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.List;
 import java.util.prefs.Preferences;
 
@@ -22,7 +28,10 @@ public final class ShellController {
     public enum Theme { LIGHT, DARK, SYSTEM }
     private final Preferences prefs = Preferences.userNodeForPackage(ShellController.class);
     private final Preferences display = prefs.node("display");
-    private Workspace data = new Workspace();
+    private Workspace data = Workspace.empty();
+    private Session session;
+    private Supplier<Pilot> connection;
+    @FXML private Label operator;
     private Stage stage;
     private Node current;
     private boolean dark;
@@ -44,7 +53,8 @@ public final class ShellController {
     @FXML private ImageView mark;
     @FXML private Button todayNav, peopleNav, reportsNav, settingsNav, appearance, lock;
 
-    public void start(Stage stage) {
+    public void start(Stage stage, Supplier<Pilot> connection) {
+        this.connection = connection;
         this.stage = stage;
         if (!javafx.scene.text.Font.getFamilies().contains("Segoe UI"))
             frame.setStyle("-fx-font-family: 'Noto Sans';");
@@ -75,15 +85,16 @@ public final class ShellController {
             if (theme == Theme.SYSTEM) applyTheme();
         });
         stage.getScene().getAccelerators().put(KeyCombination.keyCombination("Shortcut+K"), () -> {
-            if (welcome.isVisible()) return;
+            if (welcome.isVisible() || frame.isDisabled()) return;
             search.requestFocus();
             search.selectAll();
         });
         stage.getScene().getAccelerators().put(KeyCombination.keyCombination("Shortcut+S"), () -> {
-            if (!welcome.isVisible() && current == people) peopleController.saveIfEditing();
+            if (!frame.isDisabled() && !welcome.isVisible() && current == people) peopleController.saveIfEditing();
         });
         stage.setOnCloseRequest(e -> {
-            if (peopleController.dirty() && !allowDiscard()) e.consume();
+            if (frame.isDisabled() || (peopleController.dirty() && !allowDiscard())) e.consume();
+            else if (session != null) session.close();
         });
         showWelcome();
     }
@@ -113,8 +124,83 @@ public final class ShellController {
 
     @FXML private void lockSession() { lock(); }
     void lock() {
-        welcomeController.locked();
+        if (peopleController.dirty() && !allowDiscard()) return;
+        signOut("Workspace locked. Sign in to continue.");
+    }
+
+    private void signOut(String reason) {
+        if (session != null) session.close();
+        session = null;
+        current = null;
+        data = Workspace.empty();
+        peopleController.closeEditor();
+        peopleController.reset();
+        todayController.showPending();
+        reportsController.clear();
+        settingsController.clear();
+        operator.setText("Signed out");
         showWelcome();
+        welcomeController.reset(reason);
+    }
+
+    public boolean reviewer() { return session == null || session.role() == Role.REVIEWER; }
+    public boolean admin() { return session != null && session.role() == Role.ADMIN; }
+    public Session session() { return session; }
+
+    public <T> void work(Supplier<T> operation, Consumer<T> complete, Consumer<String> error) {
+        if (frame.isDisabled()) return;
+        frame.setDisable(true);
+        frame.setCursor(Cursor.WAIT);
+        CompletableFuture.supplyAsync(operation).whenComplete((result, problem) -> Platform.runLater(() -> {
+            frame.setDisable(false);
+            frame.setCursor(Cursor.DEFAULT);
+            if (problem == null) {
+                complete.accept(result);
+                return;
+            }
+            Throwable cause = problem.getCause() == null ? problem : problem.getCause();
+            if (cause instanceof Pilot.Expired) signOut(cause.getMessage());
+            else if (cause instanceof IllegalArgumentException || cause instanceof IllegalStateException
+                    || cause instanceof SecurityException) error.accept(cause.getMessage());
+            else error.accept("Could not finish the operation. Refresh before trying again.");
+        }));
+    }
+
+    private record Login(Session session, Workspace workspace) {}
+
+    void signIn(String user, String password, String token) {
+        work(() -> {
+            var pilot = connection.get();
+            if (token != null) pilot.bootstrap(user, password, token);
+            var active = pilot.signIn(user, password);
+            return new Login(active, active.load());
+        }, login -> {
+            session = login.session();
+            welcomeController.reset("");
+            operator.setText(session.username() + "   /   " + session.role());
+            visible(todayNav, !reviewer());
+            replace(login.workspace());
+            enter();
+        }, welcomeController::failed);
+    }
+
+    public void replace(Workspace fresh) {
+        data = fresh;
+        peopleController.configure();
+        reportsController.configure();
+        settingsController.configure();
+    }
+
+    public void refresh() {
+        if (peopleController.dirty() && !allowDiscard()) return;
+        peopleController.closeEditor();
+        work(session::load, fresh -> {
+            replace(fresh);
+            if (current == today) todayController.refresh();
+            if (current == people) peopleController.refresh();
+            if (current == reports) reportsController.refresh();
+            message("Refreshed from local MariaDB.");
+        }, this::message);
     }
 
     private void showWelcome() {
@@ -126,8 +212,11 @@ public final class ShellController {
     void enter() {
         for (Node n : List.of(rail, searchBar, lock, status)) visible(n, true);
         welcome.setVisible(false);
-        if (current == null) showToday();
-        else current.setVisible(true);
+        peopleController.reset();
+        reportsController.clear();
+        if (reviewer()) showPeople();
+        else if (admin() && data.people().isEmpty()) navigate(settings, settingsNav);
+        else showToday();
     }
 
     @FXML private void toggleTheme() { chooseTheme(dark ? Theme.LIGHT : Theme.DARK); }
@@ -167,12 +256,12 @@ public final class ShellController {
         current = next;
         for (var page : pages.getChildren()) page.setVisible(page == next);
         selected(active, todayNav, peopleNav, reportsNav, settingsNav);
-        message("Sample changes last until you quit.");
+        message("Local workspace");
         return true;
     }
 
     @FXML public void showToday() {
-        if (navigate(today, todayNav)) todayController.showPending();
+        if (!reviewer() && navigate(today, todayNav)) todayController.showPending();
     }
     @FXML private void showPeople() {
         if (navigate(people, peopleNav)) peopleController.refresh();
@@ -180,7 +269,7 @@ public final class ShellController {
     @FXML public void showReports() {
         if (navigate(reports, reportsNav)) reportsController.refresh();
     }
-    @FXML private void showSettings() { navigate(settings, settingsNav); }
+    @FXML private void showSettings() { if (navigate(settings, settingsNav)) refresh(); }
 
     @FXML private void searchPeople() {
         if (!navigate(people, peopleNav)) return;
@@ -197,14 +286,6 @@ public final class ShellController {
         if (navigate(today, todayNav)) todayController.completed(saved, issue);
     }
 
-    void reset() {
-        if (confirm("Reset sample records?", "This clears all edits in this session. Appearance settings stay in place.", "Reset records")) {
-            data = new Workspace();
-            peopleController.reset();
-            reportsController.clear();
-            showToday();
-        }
-    }
     public boolean allowDiscard() {
         return confirm("Discard unsaved changes?", "Choose Cancel to continue editing this record.", "Discard changes");
     }

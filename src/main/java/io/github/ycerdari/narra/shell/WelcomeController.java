@@ -9,20 +9,51 @@ import javafx.scene.layout.StackPane;
 public final class WelcomeController {
     @FXML private ImageView brand, waterfront;
     @FXML private Label heading, explanation;
-    @FXML private Button enter;
+    @FXML private Button enter, setup;
+    @FXML private TextField username;
+    @FXML private PasswordField password, token;
+    private boolean creating;
     @FXML private StackPane illustration;
 
     void init(ShellController shell) {
-        enter.setOnAction(e -> shell.enter());
+        enter.setOnAction(e -> {
+            String pass = password.getText();
+            String secret = creating ? token.getText() : null;
+            password.clear();
+            token.clear();
+            explanation.setText("Opening local workspace…");
+            shell.signIn(username.getText(), pass, secret);
+        });
+        password.setOnAction(e -> enter.fire());
+        token.setOnAction(e -> enter.fire());
+        setup.setOnAction(e -> mode(!creating));
+        mode(false);
         illustration.prefWidthProperty().bind(illustration.getParent().layoutBoundsProperty().map(b -> b.getWidth() * .52));
         illustration.widthProperty().addListener(o -> fit());
         illustration.heightProperty().addListener(o -> fit());
     }
 
-    void locked() {
-        heading.setText("Workspace hidden");
-        explanation.setText("Your demo is still open. Resume to return to the same screen.");
-        enter.setText("Resume demo");
+    private void mode(boolean create) {
+        creating = create;
+        Visuals.visible(token, create);
+        password.clear();
+        token.clear();
+        heading.setText(create ? "First administrator" : "Welcome to Narra");
+        enter.setText(create ? "Create administrator" : "Sign in");
+        setup.setText(create ? "Back to sign in" : "Set up first administrator");
+        explanation.setText(create ? "Use the setup token and a new passphrase of at least 15 characters."
+                : "Sign in to Luntian Studio on this laptop.");
+    }
+
+    void reset(String reason) {
+        mode(false);
+        username.clear();
+        if (!reason.isEmpty()) explanation.setText(reason);
+    }
+
+    void failed(String message) {
+        explanation.setText(message);
+        password.requestFocus();
     }
 
     void theme(boolean dark) {

@@ -1,7 +1,7 @@
 package io.github.ycerdari.narra.shell;
 
-import io.github.ycerdari.narra.demo.Employee;
-import io.github.ycerdari.narra.demo.Workspace.Issue;
+import io.github.ycerdari.narra.domain.Employee;
+import io.github.ycerdari.narra.domain.Workspace.Issue;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
@@ -30,6 +30,7 @@ public final class TodayController {
         split.setDividerPositions(.624);
         icon(create, "add");
         icon(refresh, "refresh");
+        refresh.setOnAction(e -> shell.refresh());
         icon(detailsToggle, "pane");
         create.setOnAction(e -> shell.newFile());
         rows.setCellFactory(list -> new ListCell<>() {
@@ -79,7 +80,9 @@ public final class TodayController {
         } else {
             for (var task : tasks) rows.getItems().add(new Row(task.person(), task.issue().label, "›", task.issue()));
         }
-        rows.setPlaceholder(label(changes ? "No changes this session" : "All caught up", "subtle"));
+        rows.setPlaceholder(label(shell.data().people().isEmpty()
+                ? "No employees yet. Create a file or load examples in Settings."
+                : changes ? "No changes recorded" : "All caught up", "subtle"));
         if (!rows.getItems().isEmpty()) rows.getSelectionModel().selectFirst();
         else preview(null);
     }
@@ -89,14 +92,21 @@ public final class TodayController {
     private void preview(Row row) {
         detailPane.setVvalue(0);
         detail.getChildren().setAll(label(changes ? "Selected change" : "Selected task", "subtle"));
-        if (row == null) return;
+        if (row == null) {
+            detail.getChildren().clear();
+            if (!changes && shell.data().tasks().isEmpty()) {
+                detail.getChildren().add(label("All caught up", "title"));
+                detail.getChildren().add(label("New incomplete files will appear in the review queue.", "body"));
+            }
+            return;
+        }
         var p = row.person;
         var open = button(row.issue == null ? "View history" : "Open 201 file", "outlined", () -> open(row));
         open.setId("openRecord");
         detail.getChildren().addAll(portrait(p, 94, false), label(p.name(), "title"),
                 label(p.code() + "    /    " + (p.role().isEmpty() ? p.department() : p.role()), "subtle"),
                 new Separator(), label(row.issue == null ? row.text : row.issue.title, "h2"),
-                label(row.issue == null ? "Demo session at " + row.time : row.issue.instruction, "body"), open);
+                label(row.issue == null ? "Recorded " + row.time : row.issue.instruction, "body"), open);
     }
 
     void completed(Employee saved, Issue issue) {

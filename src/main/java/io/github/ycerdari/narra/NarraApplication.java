@@ -2,6 +2,8 @@ package io.github.ycerdari.narra;
 
 import io.github.ycerdari.narra.shell.ShellController;
 import javafx.application.Application;
+import io.github.ycerdari.narra.pilot.Pilot;
+import java.util.function.Supplier;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
@@ -11,6 +13,10 @@ import javafx.stage.Stage;
 public final class NarraApplication extends Application {
     @Override
     public void start(Stage stage) throws Exception {
+        start(stage, Pilot::local);
+    }
+
+    public void start(Stage stage, Supplier<Pilot> connection) throws Exception {
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
         var loader = new FXMLLoader(NarraApplication.class.getResource("shell/main-view.fxml"));
         var scene = new Scene(loader.load(), Math.min(1280, bounds.getWidth() - 32),
@@ -18,9 +24,9 @@ public final class NarraApplication extends Application {
         stage.setScene(scene);
         stage.setMinWidth(Math.min(820, bounds.getWidth()));
         stage.setMinHeight(Math.min(510, bounds.getHeight()));
-        stage.setTitle("Narra  ·  Luntian Studio  ·  Demo");
+        stage.setTitle("Narra  ·  Luntian Studio  ·  Laptop pilot");
         ShellController shell = loader.getController();
-        shell.start(stage);
+        shell.start(stage, connection);
         stage.show();
         stage.centerOnScreen();
     }

@@ -14,12 +14,39 @@
         </HBox>
         <CheckBox fx:id="compact" text="Use compact directory and task rows"/>
         <Separator/>
-        <Label text="Luntian Studio" styleClass="h2"/>
-        <Label text="This demo uses fictional records in memory. No connection to MariaDB is made. Anyone can resume a hidden workspace without a password." wrapText="true" styleClass="subtle"/>
+        <Label text="Local account" styleClass="h2"/>
         <HBox spacing="12">
-            <Button fx:id="lock" text="Hide workspace" styleClass="outlined"/>
-            <Button fx:id="reset" text="Reset sample records" styleClass="outlined"/>
+            <Button fx:id="password" text="Change passphrase" styleClass="outlined"/>
+            <Button fx:id="lock" text="Lock workspace" styleClass="outlined"/>
         </HBox>
-        <Label text="Narra    /    Desktop shell    •    Step 11.5" styleClass="muted"/>
+        <VBox fx:id="administration" spacing="14">
+            <Button fx:id="examples" text="Load example employees" styleClass="primary"/>
+            <Separator/>
+            <HBox alignment="CENTER_LEFT" spacing="16">
+                <Label text="Account access" styleClass="h2"/>
+                <Button fx:id="addAccount" text="New account" styleClass="outlined"/>
+            </HBox>
+            <ComboBox fx:id="accounts" promptText="Select a local account" prefWidth="470" accessibleText="Accounts"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <ComboBox fx:id="role" prefWidth="200" promptText="Role" accessibleText="Account role"/>
+                <CheckBox fx:id="enabled" text="Enabled"/>
+                <Button fx:id="updateAccount" text="Apply access" styleClass="outlined"/>
+            </HBox>
+            <Separator/>
+            <Label text="Departments and positions" styleClass="h2"/>
+            <HBox spacing="10">
+                <ComboBox fx:id="option" prefWidth="165" accessibleText="Organization list"/>
+                <TextField fx:id="optionName" promptText="New name" prefWidth="270"/>
+                <Button fx:id="addOption" text="Add" styleClass="outlined"/>
+            </HBox>
+            <Separator/>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label text="Activity" styleClass="h2"/>
+                <Label text="Last 100 events" styleClass="muted"/>
+                <Button fx:id="refresh" text="Refresh" styleClass="outlined"/>
+            </HBox>
+            <ListView fx:id="audit" prefHeight="275" accessibleText="Recent activity"/>
+        </VBox>
+        <Label text="Narra    /    Laptop pilot    ·    Local MariaDB" styleClass="muted"/>
     </VBox>
 </ScrollPane>

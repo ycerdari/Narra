@@ -1,8 +1,8 @@
 package io.github.ycerdari.narra.people;
 
-import io.github.ycerdari.narra.demo.Employee;
-import io.github.ycerdari.narra.demo.Workspace;
-import io.github.ycerdari.narra.demo.Workspace.Issue;
+import io.github.ycerdari.narra.domain.Employee;
+import io.github.ycerdari.narra.domain.Workspace;
+import io.github.ycerdari.narra.domain.Workspace.Issue;
 import io.github.ycerdari.narra.shell.ShellController;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
@@ -23,7 +23,7 @@ public final class EmployeeController {
     @FXML private Parent editor;
     @FXML private EditController editorController;
     @FXML private Label crumb, name, position, code, count, empty;
-    @FXML private Button back, create, edit, report, archive, sort, record, privateTab, history;
+    @FXML private Button back, create, edit, report, reload, archive, sort, record, privateTab, history;
     @FXML private TextField find;
     @FXML private ComboBox<String> department, status;
     @FXML private ListView<Employee> rows;
@@ -46,7 +46,7 @@ public final class EmployeeController {
         icon(back, "back");
         report.setOnAction(e -> shell.showReports());
         department.getItems().add(Workspace.ALL);
-        department.getItems().addAll(Workspace.DEPARTMENTS);
+        reload.setOnAction(e -> shell.refresh());
         department.setValue(Workspace.ALL);
         status.getItems().setAll("Active", "Inactive", "All");
         status.setValue("Active");
@@ -98,8 +98,9 @@ public final class EmployeeController {
         visible(commands, !editor.isVisible());
         boolean showDetail = narrow && (detailOnly || editor.isVisible());
         visible(back, showDetail && !editor.isVisible());
-        visible(edit, !narrow || showDetail);
-        visible(archive, !narrow || showDetail);
+        visible(create, !shell.reviewer());
+        visible(edit, !shell.reviewer() && (!narrow || showDetail));
+        visible(archive, shell.admin() && (!narrow || showDetail));
         visible(report, !narrow);
         if (narrow) {
             if (!split.getDividers().isEmpty()) divider = split.getDividerPositions()[0];
@@ -115,6 +116,20 @@ public final class EmployeeController {
         shell.message("Select an employee to open their 201 file.");
         layout();
         rows.scrollTo(Math.max(0, rows.getSelectionModel().getSelectedIndex() - 1));
+    }
+
+    public void configure() {
+        updating = true;
+        var previous = department.getValue();
+        department.getItems().setAll(Workspace.ALL);
+        department.getItems().addAll(shell.data().departments());
+        department.setValue(department.getItems().contains(previous) ? previous : Workspace.ALL);
+        updating = false;
+        visible(status, !shell.reviewer());
+        visible(history, !shell.reviewer());
+        visible(privateTab, !shell.reviewer());
+        record.setText(shell.reviewer() ? "Directory" : "201 File");
+        layout();
     }
 
     public void refresh() {
@@ -143,9 +158,14 @@ public final class EmployeeController {
                 .sorted(Comparator.comparing(byName ? Employee::name : Employee::code, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         updating = true;
-        rows.getItems().setAll(matches);
+        if (!rows.getItems().equals(matches)) rows.getItems().setAll(matches);
         count.setText(String.valueOf(matches.size()));
-        int index = Math.max(0, matches.indexOf(person));
+        int index = 0;
+        if (person != null) {
+            for (int i = 0; i < matches.size(); i++) {
+                if (matches.get(i).code().equals(person.code())) index = i;
+            }
+        }
         if (!matches.isEmpty()) rows.getSelectionModel().select(index);
         updating = false;
         rows.scrollTo(Math.max(0, index - 1));
@@ -158,7 +178,12 @@ public final class EmployeeController {
         taskControls();
         visible(empty, next == null);
         visible(file, next != null);
-        if (next == null) return;
+        if (next == null) {
+            picture.getChildren().clear();
+            content.getChildren().clear();
+            for (Label field : List.of(crumb, name, position, code)) field.setText("");
+            return;
+        }
         crumb.setText("People    /    Employee Masterfile    /    " + next.code());
         name.setText(next.name());
         position.setText(role(next) + "    ·    " + next.department());
@@ -207,7 +232,14 @@ public final class EmployeeController {
         file.setVvalue(0);
         section("Employment", "Department", person.department(), "Position", role(person),
                 "Status", person.active() ? "Active" : "Inactive");
-        section("Contact details", "Work email", value(person.email()), "Office", "Luntian Studio");
+        if (!person.active()) section("Inactive record", "Date", String.valueOf(person.inactiveDate()), "Reason", person.inactiveReason());
+        if (shell.reviewer()) {
+            arrangeFields();
+            return;
+        }
+        section("Personal and employment details", "Civil status", value(person.civilStatus()),
+                "Employment type", value(person.type()), "Start date", person.start() == null ? "Missing" : person.start().toString());
+        section("Contact details", "Work email", value(person.email()), "Mobile", value(person.mobile()));
         section("Emergency contact", "Name", value(person.contact()), "Relationship",
                 person.relationship().isBlank() ? "—" : person.relationship(), "Phone", value(person.phone()));
         arrangeFields();
@@ -245,37 +277,45 @@ public final class EmployeeController {
     @FXML private void restricted() {
         selected(privateTab, record, privateTab, history);
         content.getChildren().setAll(label("Restricted information", "h2"),
-                label("Pay and government identifiers are unavailable in the demo workspace.", "subtle"));
+                label("Pay and government identifiers are outside the laptop pilot.", "subtle"));
     }
 
     @FXML private void history() {
         selected(history, record, privateTab, history);
-        content.getChildren().setAll(label("Session history", "h2"));
+        content.getChildren().setAll(label("Employment history", "h2"));
         var items = shell.data().history().stream().filter(e -> e.code().equals(person.code())).toList();
-        if (items.isEmpty()) content.getChildren().add(label("No changes this session.", "subtle"));
+        if (items.isEmpty()) content.getChildren().add(label("No changes recorded.", "subtle"));
         for (var item : items) {
-            content.getChildren().add(label(item.time() + "     " + item.description() + "    ·    HR Administrator", "body"));
+            content.getChildren().add(label(item.time() + "     " + item.description() + "    ·    " + item.actor() + "\n" + item.details(), "body"));
         }
     }
 
     @FXML private void changeStatus() {
         String action = archive.getText();
-        if (!shell.confirm(action + " for " + person.name() + "?", "The record and history will be retained.", action)) return;
-        Employee changed = shell.data().changeStatus(person);
-        open(changed, null, false);
-        shell.message(changed.active() ? "Employee reactivated." : "Employee marked inactive.");
+        TextInputDialog input = new TextInputDialog();
+        input.initOwner(file.getScene().getWindow());
+        input.setTitle("Narra");
+        input.setHeaderText(action + " for " + person.name() + "?");
+        input.setContentText("Reason");
+        input.getDialogPane().getStylesheets().setAll(file.getScene().getRoot().getStylesheets());
+        input.showAndWait().ifPresent(reason -> shell.work(() -> shell.session().changeStatus(person, reason), change -> {
+            shell.replace(change.workspace());
+            open(change.saved(), null, false);
+            shell.message(change.saved().active() ? "Employee reactivated." : "Employee marked inactive.");
+        }, shell::message));
     }
 
     @FXML public void add() { begin(null, null); }
     @FXML private void edit() { begin(person, task); }
 
     private void begin(Employee p, Issue issue) {
+        if (shell.reviewer()) return;
         editorController.begin(p, issue);
         visible(file, false);
         visible(empty, false);
         visible(editor, true);
         directory.setDisable(true);
-        shell.message("Editing a sample record. Save or cancel to return.");
+        shell.message("Editing a 201 file. Save or cancel to return.");
         layout();
     }
 
@@ -288,10 +328,11 @@ public final class EmployeeController {
     public void closeEditor() {
         if (!editor.isVisible()) return;
         visible(editor, false);
+        editorController.clear();
         visible(file, person != null);
         visible(empty, person == null);
         directory.setDisable(false);
-        shell.message("Sample changes last until you quit.");
+        shell.message("Local workspace");
         layout();
     }
 }

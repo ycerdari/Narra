@@ -9,6 +9,7 @@
             <Button fx:id="back" text="Employees" onAction="#listOnly" managed="false" visible="false"/>
             <Button fx:id="create" text="New employee" onAction="#add" styleClass="primary"/>
             <Button fx:id="edit" text="Edit" onAction="#edit"/>
+            <Button fx:id="reload" text="Refresh"/>
             <Button fx:id="report" text="Directory report"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="archive" text="Mark inactive" onAction="#changeStatus"/>

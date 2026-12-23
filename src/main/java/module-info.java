@@ -12,6 +12,8 @@ module io.github.ycerdari.narra {
     opens io.github.ycerdari.narra.shell to javafx.fxml;
     opens io.github.ycerdari.narra.people to javafx.fxml;
     requires java.prefs;
+    requires org.apache.pdfbox;
+    requires org.apache.commons.logging;
 
     // Application Entry Point
     exports io.github.ycerdari.narra;

@@ -7,14 +7,19 @@
     <StackPane fx:id="illustration" minWidth="0" styleClass="sky">
         <ImageView fx:id="waterfront" managed="false"/>
     </StackPane>
-    <StackPane HBox.hgrow="ALWAYS" minWidth="390">
-        <VBox alignment="CENTER_LEFT" maxWidth="380" maxHeight="-Infinity" spacing="17" styleClass="sign-in">
-            <ImageView fx:id="brand" fitWidth="178" fitHeight="51"/>
-            <Label fx:id="heading" text="Welcome to Narra" styleClass="title"/>
-            <Label text="Luntian Studio    /    HR Administrator" styleClass="strong"/>
-            <Label fx:id="explanation" text="Try the desktop with fictional employee records. No password or database is needed." wrapText="true" styleClass="subtle"/>
-            <Button fx:id="enter" text="Open demo workspace" maxWidth="Infinity" styleClass="primary, large"/>
-            <Label text="Use sample data only. Changes reset when you quit." styleClass="muted" wrapText="true"/>
-        </VBox>
-    </StackPane>
+    <ScrollPane HBox.hgrow="ALWAYS" minWidth="390" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER">
+        <StackPane>
+            <VBox alignment="CENTER_LEFT" maxWidth="402" maxHeight="-Infinity" spacing="13" styleClass="sign-in">
+                <ImageView fx:id="brand" fitWidth="178" fitHeight="51"/>
+                <Label fx:id="heading" text="Welcome to Narra" styleClass="title"/>
+                <Label fx:id="explanation" text="Sign in on this laptop." wrapText="true" styleClass="subtle"/>
+                <TextField fx:id="username" promptText="Username" accessibleText="Username"/>
+                <PasswordField fx:id="password" promptText="Passphrase" accessibleText="Passphrase"/>
+                <PasswordField fx:id="token" promptText="One-time setup token" accessibleText="Setup token" visible="false" managed="false"/>
+                <Button fx:id="enter" text="Sign in" maxWidth="Infinity" styleClass="primary, large"/>
+                <Button fx:id="setup" text="Set up first administrator" maxWidth="Infinity"/>
+                <Label text="Laptop pilot   ·   Use fictional records only" styleClass="muted"/>
+            </VBox>
+        </StackPane>
+    </ScrollPane>
 </HBox>

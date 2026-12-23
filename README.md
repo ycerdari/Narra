@@ -28,7 +28,7 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **feature/step-12-desktop-polish** for the local MariaDB application.
+Use branch **develop** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -37,11 +37,20 @@ Someone with direct database or laptop access can bypass desktop controls.
 Keep the existing EmployAPP database separate. No script should target `hrdb`.
 This branch contains source and Windows launch scripts. It requires a JDK and MariaDB.
 
-### Step 12 for an existing laptop
+### Step 13 for an existing Step 12 laptop
 
-Close Narra. In IntelliJ IDEA, choose **Git → Fetch** and check out
-**origin/feature/step-12-desktop-polish**. Double-click **Narra.cmd** and sign in
-with your existing account. Step 12 uses the same four migrations and database grants.
+The [desktop pilot integration](https://github.com/ycerdari/Narra-Business-App/pull/1)
+includes the desktop shell, laptop pilot and account management changes.
+
+1. Close Narra. In IntelliJ IDEA, choose **Git → Fetch**.
+2. In the branch menu, check out **develop**. If there is no local copy, choose
+   **Remote Branches → origin → develop → Checkout**.
+3. With **develop** selected, choose **Git → Pull**, confirm **origin/develop**
+   and click **Pull**. Preserve any local edits if prompted.
+4. Double-click **Narra.cmd** and sign in with your existing account. The four
+   migrations and database grants are unchanged. Skip **Setup-Narra.cmd**.
+
+### Verify the laptop pilot
 
 1. As an administrator, open **Accounts** in the sidebar or **Settings → Manage accounts**.
    Type part of a username and combine role and status filters. **Clear filters** resets the list.
@@ -63,7 +72,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/step-12-desktop-polish** and choose **Checkout**. Reload the Maven project.
+   **develop** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run

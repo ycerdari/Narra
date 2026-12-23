@@ -1,4 +1,5 @@
 package io.github.ycerdari.narra.pilot;
+import io.github.ycerdari.narra.domain.Entry;
 
 import io.github.ycerdari.narra.domain.Draft;
 import io.github.ycerdari.narra.domain.Employee;
@@ -16,6 +17,11 @@ public interface Session extends AutoCloseable {
     String username();
     Role role();
     Workspace load();
+    Workspace store(Employee person, Entry entry, byte[] attachment, String passphrase);
+    Entry pay(String code,String passphrase);
+    byte[] document(Entry entry);
+    Workspace photo(Employee person,byte[] png);
+    Workspace organize(boolean department,String original,String name,String unit,boolean enabled);
     Change save(Employee original, Draft draft);
     Change changeStatus(Employee original, String reason);
     Workspace addOption(boolean department, String name);

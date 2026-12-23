@@ -63,15 +63,15 @@ public final class Visuals {
 
     public static Node portrait(Employee person, int size, boolean round) {
         int index = person.portrait();
-        if (index < 0) {
+        if (index < 0 && person.photo().isEmpty()) {
             Label label = label(person.initials(), "initials");
             label.setMinSize(size, size);
             label.setMaxSize(size, size);
             return label;
         }
-        ImageView view = new ImageView(PORTRAITS);
+        ImageView view = new ImageView(person.photo().isEmpty() ? PORTRAITS : new Image(new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(person.photo()))));
         double unit = PORTRAITS.getWidth() / 4;
-        view.setViewport(new Rectangle2D(index % 4 * unit + 3, index / 4 * unit + 3, unit - 6, unit - 6));
+        if (person.photo().isEmpty()) view.setViewport(new Rectangle2D(index % 4 * unit + 3, index / 4 * unit + 3, unit - 6, unit - 6));
         view.setFitWidth(size);
         view.setFitHeight(size);
         Rectangle clip = new Rectangle(size, size);

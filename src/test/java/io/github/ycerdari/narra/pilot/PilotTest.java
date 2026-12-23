@@ -1,4 +1,5 @@
 package io.github.ycerdari.narra.pilot;
+import io.github.ycerdari.narra.domain.*;
 
 import io.github.ycerdari.narra.domain.Draft;
 import io.github.ycerdari.narra.domain.Workspace.Role;
@@ -49,7 +50,25 @@ class PilotTest {
             assertFalse(r.next(), "Tests require a new empty schema. No tables were removed.");
         }
         var flyway = Flyway.configure().dataSource(url, user, password).load();
-        assertEquals(4, flyway.migrate().migrationsExecuted);
+        var oldSchema=Flyway.configure().dataSource(url,user,password).target("4").load();
+        assertEquals(4,oldSchema.migrate().migrationsExecuted);
+        try(var connection=DriverManager.getConnection(url,user,password);var sql=connection.createStatement()){
+            sql.execute("INSERT INTO users(username,salt,password_hash,iterations,enabled) VALUES('migrationcheck',RANDOM_BYTES(16),RANDOM_BYTES(32),600000,0)");
+            sql.execute("INSERT INTO employees(code,full_name,department_id,position_id,created_by,updated_by) VALUES('VERIFY','Test Person',1,1,1,1)");
+            sql.execute("INSERT INTO emergency_contacts VALUES(1,'Test Contact','Sibling','09170000000')");
+            sql.execute("INSERT INTO employment_history(employee_id,actor_id,description,effective_date,department_id,position_id) VALUES(1,1,'Imported',CURRENT_DATE,1,1)");
+            assertEquals(1,flyway.migrate().migrationsExecuted);
+            try(var result=sql.executeQuery("SELECT full_name,contact_name,assignment_label FROM employees e JOIN emergency_contacts x ON x.employee_id=e.id JOIN employment_history h ON h.employee_id=e.id WHERE code='VERIFY'")){
+                assertTrue(result.next());
+                assertEquals("Test Person",result.getString(1));
+                assertEquals("Test Contact",result.getString(2));
+                assertEquals("Design / Product Designer",result.getString(3));
+            }
+            sql.execute("DELETE FROM employment_history WHERE employee_id=1");
+            sql.execute("DELETE FROM emergency_contacts WHERE employee_id=1");
+            sql.execute("DELETE FROM employees WHERE code='VERIFY'");
+            sql.execute("DELETE FROM users WHERE username='migrationcheck'");
+        }
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
         var db = new Database(url, user, password);
@@ -140,6 +159,46 @@ class PilotTest {
             var rows = editor.directory(List.of("0033", "0023"), Session.Output.PDF);
             assertEquals("Three", rows.getFirst().name());
             assertEquals("Mara Santos", rows.getLast().name());
+            var person=owner.load().get("0025");
+            var alt=Entry.fresh("0025",Entry.Kind.Contact).revise(List.of("Test","Sibling","09170000000"),null,false);
+            assertThrows(SecurityException.class,()->reader.store(person,alt,null,null));
+            var personal=Entry.fresh("0024",Entry.Kind.Personal).revise(List.of("Luis","","Reyes","","Lou","1999-02-28","Filipino",""),null,false);
+            owner.store(owner.load().get("0024"),personal,null,null);
+            assertEquals("Lou",editor.load().entries().getFirst().field(4));
+            var extended=editor.store(person,alt,null,null);
+            assertThrows(IllegalStateException.class,()->owner.store(person,alt,null,null));
+            assertTrue(reader.load().entries().isEmpty());
+            assertEquals(2,extended.entries().size());
+            var career=Entry.fresh("0026",Entry.Kind.Employment).revise(List.of("Demo","Trainer","2024-01-01","2024-05-31"),null,false);
+            var a=editor.store(editor.load().get("0026"),career,null,null);
+            var education=Entry.fresh("0026",Entry.Kind.Education).revise(List.of("Certificate","Demo","2020"),null,false);
+            var b=editor.store(a.get("0026"),education,null,null);
+            var address=Entry.fresh("0026",Entry.Kind.Addresses).revise(List.of("Test building",""),null,false);
+            var d=editor.store(b.get("0026"),address,null,null);
+            assertEquals(3,d.entries().stream().filter(e->e.code().equals("0026")).count());
+            assertThrows(IllegalArgumentException.class,()->editor.store(d.get("0026"),
+                career.revise(List.of("Demo","Trainer","2024-01-01","2023-12-31"),null,false),null,null));
+            assertThrows(IllegalArgumentException.class,()->owner.organize(false,"Product Designer","Product Designer","",false));
+            assertThrows(SecurityException.class,()->editor.pay("0025",pass));
+            assertThrows(SecurityException.class,()->owner.pay("0025","bad"));
+            owner.organize(false,"Trainer","Tutor","Training",true);
+            assertTrue(owner.load().positions().contains("Tutor"));
+            if(System.getenv("NARRA_FILE_KEY")!=null){
+                var privateData=owner.pay("0025",pass).revise(List.of("34567.89","Monthly","","","",""),null,false);
+                var w=owner.store(extended.get("0025"),privateData,null,pass);
+                assertFalse(w.toString().contains("34567.89"));
+                assertEquals("34567.89",owner.pay("0025",pass).field(0));
+                var doc=Entry.fresh("0025",Entry.Kind.Document).revise(List.of("Contract","Legal","Pending","PDF"),LocalDate.now(),false);
+                byte[] bytes="fictional test".getBytes();
+                var due=editor.store(w.get("0025"),doc,bytes,null);
+                assertTrue(due.tasks().stream().anyMatch(t->t.issue()==Workspace.Issue.EXPIRY));
+                var file=due.entries().stream().filter(e->e.kind()==Entry.Kind.Document).findFirst().orElseThrow();
+                assertThrows(SecurityException.class,()->reader.document(file));
+                assertArrayEquals(bytes,owner.document(file));
+                var archivedFile=editor.store(due.get("0025"),file.revise(file.fields(),file.expires(),true),null,null);
+                assertFalse(archivedFile.tasks().stream().anyMatch(t->t.issue()==Workspace.Issue.EXPIRY));
+                assertArrayEquals(bytes,owner.document(file));
+            }
             owner.updateAccount("reader", Role.OFFICER, false);
             assertThrows(Pilot.Expired.class, reader::load);
             assertThrows(IllegalArgumentException.class, () -> pilot.signIn("reader", pass));

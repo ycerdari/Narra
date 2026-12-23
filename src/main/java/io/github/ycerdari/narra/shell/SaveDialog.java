@@ -22,7 +22,13 @@ public final class SaveDialog {
         feedback.setWrapText(true);
         feedback.setMinHeight(48);
         form.getChildren().add(feedback);
-        pane.setContent(form);
+        if(form.getChildren().size()>11){
+            var scroll=new ScrollPane(form);
+            scroll.setFitToWidth(true);
+            scroll.setPrefViewportHeight(395);
+            scroll.setPrefViewportWidth(415);
+            pane.setContent(scroll);
+        } else pane.setContent(form);
         submit = new ButtonType(action, ButtonBar.ButtonData.OK_DONE);
         pane.getButtonTypes().addAll(submit, ButtonType.CANCEL);
         var button = (Button)pane.lookupButton(submit);
@@ -40,12 +46,23 @@ public final class SaveDialog {
         dialog.setOnShown(e -> shell.activeDialog(this));
     }
 
+    private boolean forced;
+
+    public void protect(ShellController shell,java.util.List<TextField> fields){
+        var initial=fields.stream().map(TextField::getText).toList();
+        dialog.setOnCloseRequest(event->{
+            if(saving || (!forced && dialog.getResult()!=submit &&
+                !initial.equals(fields.stream().map(TextField::getText).toList())&&!shell.allowDiscard())) event.consume();
+        });
+    }
+
     public void show() { dialog.show(); }
 
     public void error(Control field, String text) {
         saving = false;
         dialog.getDialogPane().setDisable(false);
         FormFeedback.show(feedback, text, field);
+        if(dialog.getDialogPane().getContent() instanceof ScrollPane scroll) javafx.application.Platform.runLater(()->scroll.setVvalue(1));
         if (field instanceof TextField input) input.selectAll();
     }
 
@@ -64,6 +81,7 @@ public final class SaveDialog {
 
     void expire() {
         saving = false;
+        forced=true;
         dialog.close();
     }
 }

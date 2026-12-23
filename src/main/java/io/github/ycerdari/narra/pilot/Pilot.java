@@ -134,6 +134,121 @@ public final class Pilot {
         }
 
         public Workspace load() { return run("Open directory", Role.REVIEWER, files::read); }
+        private void authenticate(Connection c,String pass) throws SQLException {
+            if(pass==null || !one(c,"SELECT salt,iterations,password_hash,COALESCE(blocked_until>CURRENT_TIMESTAMP,0) FROM users WHERE id=?",
+                    r->!r.getBoolean(4)&&Passwords.matches(pass,r.getBytes(1),r.getInt(2),r.getBytes(3)),id)){
+                update(c,"""
+                    UPDATE users SET blocked_until=IF(failed_attempts>=4,CURRENT_TIMESTAMP+INTERVAL 5 MINUTE,NULL),
+                    failed_attempts=IF(failed_attempts>=4,0,failed_attempts+1)
+                    WHERE id=? AND (blocked_until IS NULL OR blocked_until<=CURRENT_TIMESTAMP)
+                    """,id);
+                audit(c,id,"Pay access",null,false);
+                c.commit();
+                throw new SecurityException("Check your passphrase or wait five minutes after repeated attempts.");
+            }
+            update(c,"UPDATE users SET failed_attempts=0,blocked_until=NULL WHERE id=?",id);
+        }
+
+        private long touch(Connection c,Employee p) throws SQLException {
+            if(update(c,"UPDATE employees SET revision=revision+1,updated_by=? WHERE code=? AND active=1 AND revision=?",
+                    id,p.code(),p.version())!=1) throw new IllegalStateException("Employee changed or inactive. Refresh before editing.");
+            return one(c,"SELECT id FROM employees WHERE code=?",r->r.getLong(1),p.code());
+        }
+
+        public Workspace photo(Employee p,byte[] png){
+            return run("Change portrait",Role.OFFICER,c->{
+                if(png!=null && png.length>400000) throw new IllegalArgumentException("Crop a smaller image.");
+                update(c,"UPDATE employees SET portrait_png=?, sample_portrait=NULL WHERE id=?",png,touch(c,p));
+                files.record(c,p.code(),png==null?"Photo removed":"Photo updated",null);
+                return files.read(c);
+            });
+        }
+
+        private static String context(String code,Entry.Kind kind,String slot,int version){
+            return code+"/"+kind+"/"+slot+"/"+version;
+        }
+
+        public Workspace store(Employee p,Entry e,byte[] attachment,String pass){
+            boolean pay=e.kind()==Entry.Kind.Pay;
+            return run("Update "+e.kind(),pay?Role.ADMIN:Role.OFFICER,c->{
+                if(pay) authenticate(c,pass);
+                e.validate();
+                if(!p.code().equals(e.code()) || !(e.kind().many?java.util.UUID.fromString(e.slot()).toString():"primary").equals(e.slot())
+                        || e.archived()&&(!e.kind().many||e.edition()==0))
+                    throw new IllegalArgumentException("Invalid record selection.");
+                long employee=touch(c,p);
+                if(e.kind()==Entry.Kind.Personal){
+                    var name=String.join(" ",e.fields().subList(0,4)).trim().replaceAll(" +"," ");
+                    update(c,"UPDATE employees SET full_name=? WHERE id=?",Draft.required(name,"Full name",120),employee);
+                }
+                int last=one(c,"SELECT COALESCE(MAX(edition),0) FROM file_entries WHERE employee_id=? AND kind=? AND slot=?",
+                        r->r.getInt(1),employee,e.kind().name(),e.slot());
+                if(last!=e.edition()) throw new IllegalStateException("This record changed. Refresh and try again.");
+                String summary=String.join("\t",e.fields());
+                byte[] data=null;
+                if(pay) {
+                    data=summary.getBytes(StandardCharsets.UTF_8);
+                    summary="";
+                } else if(e.kind()==Entry.Kind.Document&&!e.archived()){
+                    if(attachment==null||attachment.length==0||attachment.length>5000000)
+                        throw new IllegalArgumentException("Choose a document up to 5 MB.");
+                    data=attachment;
+                }
+                if(data!=null){
+                    // Reject a replacement Windows profile key before writing mixed-key records.
+                    byte[] marker=one(c,"SELECT marker FROM file_key_check WHERE id=1 FOR UPDATE",r->r.getBytes(1));
+                    if(marker==null) update(c,"UPDATE file_key_check SET marker=? WHERE id=1",
+                            Vault.transform(true,"Narra file key",new byte[]{1}));
+                    else Vault.transform(false,"Narra file key",marker);
+                    data=Vault.transform(true,context(e.code(),e.kind(),e.slot(),last+1),data);
+                }
+                update(c,"INSERT INTO file_entries(employee_id,kind,slot,edition,summary,expires,archived,payload,author) VALUES(?,?,?,?,?,?,?,?,?)",
+                        employee,e.kind().name(),e.slot(),last+1,summary,e.expires(),e.archived(),data,id);
+                files.record(c,e.code(),e.kind()+(e.archived()?" archived":last==0?" added":" updated"),"Version "+(last+1));
+                return files.read(c);
+            });
+        }
+
+        public Entry pay(String code,String pass){
+            return run("Read pay",Role.ADMIN,c->{
+                authenticate(c,pass);
+                var rows=query(c,"SELECT f.edition,f.payload FROM file_entries f JOIN employees e ON f.employee_id=e.id WHERE e.code=? AND f.kind='Pay' ORDER BY f.edition DESC LIMIT 1",
+                    r->new Entry(code,Entry.Kind.Pay,"primary",r.getInt(1),List.of(new String(Vault.transform(false,
+                        context(code,Entry.Kind.Pay,"primary",r.getInt(1)),r.getBytes(2)),StandardCharsets.UTF_8).split("\t",-1)),null,false,""),code);
+                files.record(c,code,"Pay access authorized",null);
+                return rows.isEmpty()?Entry.fresh(code,Entry.Kind.Pay):rows.getFirst();
+            });
+        }
+
+        public byte[] document(Entry e){
+            return run("Open document",Role.OFFICER,c->{
+                var bytes=one(c,"SELECT f.payload FROM file_entries f JOIN employees p ON p.id=f.employee_id WHERE p.code=? AND f.kind='Document' AND f.slot=? AND f.edition=? AND f.archived=0",
+                        r->r.getBytes(1),e.code(),e.slot(),e.edition());
+                files.record(c,e.code(),"Document viewed","Version "+e.edition());
+                return Vault.transform(false,context(e.code(),Entry.Kind.Document,e.slot(),e.edition()),bytes);
+            });
+        }
+
+        public Workspace organize(boolean department,String old,String input,String unit,boolean enabled){
+            return run("Edit organization",Role.ADMIN,c->{
+                String name=Draft.required(input,"Name",department?80:100);
+                if(name.equalsIgnoreCase(Workspace.ALL)) throw new IllegalArgumentException("Choose another name.");
+                if(department){
+                    one(c,"SELECT id FROM departments WHERE name=? FOR UPDATE",r->r.getLong(1),old);
+                    update(c,"UPDATE departments SET name=? WHERE name=?",name,old);
+                } else {
+                    long job=one(c,"SELECT id FROM positions WHERE name=? FOR UPDATE",r->r.getLong(1),old);
+                    Long dept=unit.isEmpty()?null:one(c,"SELECT id FROM departments WHERE name=?",r->r.getLong(1),unit);
+                    if(!query(c,"SELECT id FROM employees WHERE position_id=? AND (?=0 OR department_id<>?) FOR UPDATE",
+                            r->r.getLong(1),job,enabled,dept).isEmpty())
+                        throw new IllegalArgumentException("Reassign affected employees first.");
+                    update(c,"UPDATE positions SET name=?,department_id=?,enabled=? WHERE id=?",name,dept,enabled,job);
+                }
+                audit(c,id,department?"Updated department":"Updated position",null,true);
+                return files.read(c);
+            });
+        }
+
 
         public Change save(Employee original, Draft draft) {
             return run("Save employee", Role.OFFICER, c -> files.save(c, original, draft));

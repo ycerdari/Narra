@@ -36,7 +36,7 @@ final class Directory {
         boolean restricted = access == Role.REVIEWER;
         String sql = restricted ? PUBLIC + JOINS + " WHERE e.active=1" :
                 PUBLIC + ", e.email,x.contact_name,x.relationship,x.phone,e.mobile,e.civil_status,e.employment_type,"
-                + "e.start_date,e.inactive_date,e.inactive_reason" + JOINS
+                + "e.start_date,e.inactive_date,e.inactive_reason,e.portrait_png" + JOINS
                 + " LEFT JOIN emergency_contacts x ON x.employee_id=e.id";
         List<Employee> people = query(c, sql + " ORDER BY e.id", r -> new Employee(
                 r.getString(1), r.getLong(2), r.getString(3), r.getString(4), r.getString(5),
@@ -44,12 +44,12 @@ final class Directory {
                 restricted ? "" : text(r,11), r.getBoolean(6), restricted ? "" : text(r,12),
                 restricted ? "" : text(r,13), restricted ? "" : text(r,14),
                 restricted ? null : r.getObject(15, LocalDate.class), restricted ? null : r.getObject(16, LocalDate.class),
-                restricted ? "" : text(r,17), r.getInt(7)));
+                restricted ? "" : text(r,17), r.getInt(7),restricted||r.getBytes(18)==null?"":java.util.Base64.getEncoder().encodeToString(r.getBytes(18))));
         var departments = query(c, "SELECT name FROM departments ORDER BY name", r -> r.getString(1));
-        List<String> positions = restricted ? List.of() : query(c, "SELECT name FROM positions ORDER BY name", r -> r.getString(1));
+        List<String> positions = restricted ? List.of() : query(c, "SELECT name FROM positions WHERE enabled=1 ORDER BY name", r -> r.getString(1));
         List<Event> history = restricted ? List.of() : query(c, """
                 SELECT e.code,h.description,DATE_FORMAT(h.occurred_at,'%Y-%m-%d %H:%i'),u.username,
-                       CONCAT_WS(' · ',d.name,p.name,h.reason)
+                       CONCAT_WS(' · ',h.assignment_label,h.reason,h.effective_date)
                 FROM employment_history h JOIN employees e ON h.employee_id=e.id JOIN users u ON u.id=h.actor_id
                 JOIN departments d ON d.id=h.department_id LEFT JOIN positions p ON p.id=h.position_id ORDER BY h.id DESC
                 """, r -> new Event(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5)));
@@ -63,7 +63,17 @@ final class Directory {
                 """, r -> r.getString(1));
         String preview = restricted ? "" : counter.next(one(c,
                 "SELECT last_code FROM id_counters WHERE series='employee'", r -> r.getString(1)));
-        return new Workspace(people, history, departments, positions, preview, accounts, audit);
+        return new Workspace(people, history, departments, positions, preview, accounts, audit,
+                restricted ? List.of() : query(c, """
+                    SELECT e.code,f.kind,f.slot,f.edition,f.summary,f.expires,f.archived,u.username
+                    FROM file_entries f JOIN employees e ON e.id=f.employee_id JOIN users u ON u.id=f.author
+                    WHERE f.kind!='Pay' AND NOT EXISTS (SELECT 1 FROM file_entries z WHERE
+                    z.employee_id=f.employee_id AND z.kind=f.kind AND z.slot=f.slot AND z.edition>f.edition)
+                    ORDER BY f.recorded DESC,f.slot
+                    """,r -> new Entry(r.getString(1),Entry.Kind.valueOf(r.getString(2)),r.getString(3),r.getInt(4),
+                    List.of(r.getString(5).split("\t",-1)),r.getObject(6,LocalDate.class),r.getBoolean(7),r.getString(8))),
+                restricted ? List.of() : query(c,"SELECT p.name,COALESCE(d.name,''),p.enabled FROM positions p LEFT JOIN departments d ON p.department_id=d.id ORDER BY p.name",
+                    r->new Job(r.getString(1),r.getString(2),r.getBoolean(3))));
     }
 
     private String allocate(Connection c) throws SQLException {
@@ -78,10 +88,11 @@ final class Directory {
         throw new IllegalArgumentException("The ID counter is behind existing files. Ask an administrator to review it.");
     }
 
-    private void record(Connection c, String code, String event, String reason) throws SQLException {
+    void record(Connection c, String code, String event, String reason) throws SQLException {
         update(c, """
-                INSERT INTO employment_history(employee_id,actor_id,description,effective_date,reason,department_id,position_id)
-                    SELECT id,?,?,CURRENT_DATE,?,department_id,position_id FROM employees WHERE code=?
+                INSERT INTO employment_history(employee_id,actor_id,description,effective_date,reason,department_id,position_id,assignment_label)
+                    SELECT e.id,?,?,CURRENT_DATE,?,e.department_id,e.position_id,CONCAT_WS(' / ',d.name,p.name)
+                    FROM employees e JOIN departments d ON e.department_id=d.id LEFT JOIN positions p ON e.position_id=p.id WHERE e.code=?
                 """, actor, event, reason, code);
         audit(c, actor, event, code, true);
     }
@@ -99,7 +110,7 @@ final class Directory {
 
     private String write(Connection c, Employee previous, Draft d, Integer portrait) throws SQLException {
         Long dept = one(c, "SELECT id FROM departments WHERE name=?", r -> r.getLong(1), d.department());
-        Long position = d.role().isEmpty() ? null : one(c, "SELECT id FROM positions WHERE name=?", r -> r.getLong(1), d.role());
+        Long position = d.role().isEmpty() ? null : one(c, "SELECT id FROM positions WHERE name=? AND enabled=1 AND (department_id IS NULL OR department_id=?) FOR UPDATE", r -> r.getLong(1), d.role(),dept);
         if (!d.email().isBlank() && !query(c, "SELECT id FROM employees WHERE email=? AND code<>?",
                 r -> r.getLong(1), d.email(), previous == null ? "" : previous.code()).isEmpty())
             throw new IllegalArgumentException("That work email is already registered. Check inactive files as well.");
@@ -123,6 +134,8 @@ final class Directory {
                     actor,code,previous.version()));
             event = previous.contact().isBlank() && !d.contact().isBlank() ? "Emergency contact added" : "Updated 201 file";
         }
+        if(previous!=null&&!previous.role().equals(d.role())) event="Position changed";
+        else if(previous!=null&&!previous.department().equals(d.department())) event="Department transferred";
         long id = one(c, "SELECT id FROM employees WHERE code=?", r -> r.getLong(1), code);
         if (!d.contact().isBlank()) {
             update(c, """
@@ -139,7 +152,8 @@ final class Directory {
                         + "Keep the existing contact or ask your database administrator. No changes were saved.", ex);
             }
         }
-        record(c, code, event, null);
+        record(c, code, event, previous!=null && !previous.role().equals(d.role()) ?
+                "Previous position: "+previous.role():previous!=null&&!previous.department().equals(d.department())?"Previous department: "+previous.department():null);
         return code;
     }
 

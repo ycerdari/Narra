@@ -25,6 +25,7 @@
             <Button fx:id="manage" text="Manage accounts" styleClass="outlined"/>
             <Separator/>
             <Label text="Departments and positions" styleClass="h2"/>
+            <VBox fx:id="organization" spacing="8"/>
             <HBox spacing="10">
                 <ComboBox fx:id="option" prefWidth="165" accessibleText="Organization list"/>
                 <TextField fx:id="optionName" promptText="New name" prefWidth="270"/>

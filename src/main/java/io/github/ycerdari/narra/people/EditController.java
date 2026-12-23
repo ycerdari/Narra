@@ -31,6 +31,13 @@ public final class EditController {
     void init(ShellController controller, EmployeeController owner) {
         shell = controller;
         parent = owner;
+        department.valueProperty().addListener((o,a,b)->{
+            var current=job.getValue();
+            job.getItems().setAll("");
+            shell.data().jobs().stream().filter(j->j.enabled()&&(j.department().isBlank()||j.department().equals(b)))
+                    .forEach(j->job.getItems().add(j.name()));
+            job.setValue(current!=null&&job.getItems().contains(current)?current:"");
+        });
         type.getItems().setAll(Draft.TYPES);
         civil.getItems().setAll(Draft.CIVIL);
         cancel.setOnAction(e -> parent.cancel());
@@ -45,9 +52,12 @@ public final class EditController {
         crumb.setText(fresh ? "People    /    ID preview    " + shell.data().nextCode() : "People    /    " + person.name() + "    /    " + person.code());
         heading.setText(fresh ? "New employee" : issue == Issue.CONTACT ? "Emergency contact" : "Edit 201 file");
         visible(general, issue != Issue.CONTACT);
+        boolean structured=!fresh&&shell.data().entries().stream().anyMatch(e->e.code().equals(person.code())&&e.kind()==io.github.ycerdari.narra.domain.Entry.Kind.Personal);
+        fullName.setEditable(!structured);
+        fullName.setTooltip(structured?new Tooltip("Change the name under Personal details."):null);
         fullName.setText(fresh ? "" : person.name());
         job.getItems().setAll("");
-        job.getItems().addAll(shell.data().positions());
+        job.getItems().addAll(shell.data().jobs().stream().filter(j->j.enabled()&&(j.department().isBlank()||!fresh&&j.department().equals(person.department()))).map(j->j.name()).toList());
         job.setValue(fresh ? "" : person.role());
         department.getItems().setAll(shell.data().departments());
         department.setValue(fresh ? "" : person.department());

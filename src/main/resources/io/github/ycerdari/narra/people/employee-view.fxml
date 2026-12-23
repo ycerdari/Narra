@@ -6,6 +6,7 @@
             prefWidth="1150" prefHeight="670" styleClass="surface">
     <top>
         <HBox fx:id="commands" styleClass="commands" spacing="8" alignment="CENTER_LEFT">
+            <Button fx:id="collapse" text="Hide list" onAction="#toggleList"/>
             <Button fx:id="back" text="Employees" onAction="#listOnly" managed="false" visible="false"/>
             <Button fx:id="create" text="New employee" onAction="#add" styleClass="primary"/>
             <Button fx:id="edit" text="Edit" onAction="#edit"/>
@@ -48,11 +49,14 @@
                                 <ImageView fx:id="skyline" fitWidth="279" fitHeight="93"/>
                             </HBox>
                         </VBox>
-                        <HBox styleClass="tabs" spacing="20">
+                        <FlowPane styleClass="tabs" hgap="12" vgap="5">
                             <Button fx:id="record" text="201 File" onAction="#record" styleClass="pivot"/>
+                            <Button fx:id="contacts" text="Contacts" onAction="#contacts" styleClass="pivot"/>
+                            <Button fx:id="career" text="Career" onAction="#career" styleClass="pivot"/>
+                            <Button fx:id="documents" text="Documents" onAction="#documents" styleClass="pivot"/>
                             <Button fx:id="privateTab" text="Pay &amp; IDs" onAction="#restricted" styleClass="pivot"/>
                             <Button fx:id="history" text="History" onAction="#history" styleClass="pivot"/>
-                        </HBox>
+                        </FlowPane>
                         <VBox fx:id="content" styleClass="pad" spacing="15"/>
                     </VBox>
                 </ScrollPane>

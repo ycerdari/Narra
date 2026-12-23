@@ -11,7 +11,7 @@ public final class SettingsController {
     @FXML private ToggleButton light, dark, system;
     @FXML private CheckBox compact;
     @FXML private Button examples, lock, password, manage, addOption, refresh;
-    @FXML private VBox administration;
+    @FXML private VBox administration, organization;
     @FXML private Label feedback;
     @FXML private ComboBox<String> option;
     @FXML private TextField optionName;
@@ -57,6 +57,7 @@ public final class SettingsController {
 
     void clear() {
         visible(administration, false);
+        organization.getChildren().clear();
         audit.getItems().clear();
         optionName.clear();
         FormFeedback.reset(feedback);
@@ -65,6 +66,8 @@ public final class SettingsController {
     void configure() {
         FormFeedback.reset(feedback);
         visible(administration, shell.admin());
+        organization.getChildren().clear();
+        if(shell.admin()) organization();
         visible(examples, shell.admin() && shell.data().people().isEmpty() && "0001".equals(shell.data().nextCode()));
         audit.getItems().setAll(shell.data().audit());
     }
@@ -74,5 +77,68 @@ public final class SettingsController {
         light.setSelected(theme == ShellController.Theme.LIGHT);
         dark.setSelected(theme == ShellController.Theme.DARK);
         system.setSelected(theme == ShellController.Theme.SYSTEM);
+    }
+
+    private void organization(){
+        var data=shell.data();
+        var units=new ListView<String>();
+        var jobs=new ListView<String>();
+        units.setAccessibleText("Departments");
+        jobs.setAccessibleText("Positions");
+        units.setPrefHeight(156);
+        jobs.setPrefHeight(156);
+        units.getItems().addAll(data.departments());
+        var summary=new Label();
+        var editUnit=Visuals.button("Edit department","outlined",()->edit(true,units.getSelectionModel().getSelectedItem()));
+        var editJob=Visuals.button("Edit position","outlined",()->edit(false,jobs.getSelectionModel().getSelectedItem()));
+        editUnit.disableProperty().bind(units.getSelectionModel().selectedItemProperty().isNull());
+        editJob.disableProperty().bind(jobs.getSelectionModel().selectedItemProperty().isNull());
+        units.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{
+            jobs.getItems().setAll(data.jobs().stream().filter(j->j.department().isBlank()||j.department().equals(b))
+                .map(j->j.name()).toList());
+            jobs.getSelectionModel().selectFirst();
+        });
+        jobs.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{
+            summary.setText("");
+            data.jobs().stream().filter(j->j.name().equals(b)).findFirst().ifPresent(j->summary.setText(
+                (j.department().isEmpty()?"All departments":j.department())+"   ·   "+(j.enabled()?"Active":"Inactive")+
+                "   ·   "+data.people().stream().filter(p->p.role().equals(b)).count()+" assigned"));
+        });
+        units.getSelectionModel().selectFirst();
+        var left=new VBox(5,units,editUnit);
+        var right=new VBox(5,jobs,editJob);
+        HBox.setHgrow(left,Priority.ALWAYS);
+        HBox.setHgrow(right,Priority.ALWAYS);
+        organization.getChildren().addAll(new HBox(12,left,right),summary);
+    }
+
+    private void edit(boolean department,String old){
+        var name=new TextField(old);
+        var unit=new ComboBox<String>();
+        unit.getItems().setAll(shell.data().departments());
+        unit.getItems().addFirst("All departments");
+        var active=new CheckBox("Active");
+        var box=new VBox(5,new Label("Name"),name);
+        if(!department){
+            var job=shell.data().jobs().stream().filter(j->j.name().equals(old)).findFirst().orElseThrow();
+            active.setSelected(job.enabled());
+            unit.setValue(job.department().isBlank()?"All departments":job.department());
+            box.getChildren().addAll(new Label("Department"),unit,active);
+        }
+        class Editor {
+            final SaveDialog dialog=new SaveDialog(shell,addOption,"Edit "+old,"Save changes",box,this::save);
+            void save(){
+                String value=name.getText(),group=unit.getSelectionModel().getSelectedIndex()>0?unit.getValue():"";
+                boolean enabled=active.isSelected();
+                var session=shell.session();
+                dialog.busy();
+                shell.work(()->session.organize(department,old,value,group,enabled),w->{
+                    dialog.finish();
+                    shell.replace(w);
+                    shell.success("Organization updated.");
+                },msg->dialog.error(name,msg));
+            }
+        }
+        new Editor().dialog.show();
     }
 }

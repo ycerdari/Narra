@@ -6,6 +6,7 @@ module io.github.ycerdari.narra {
 
     // Database Connectivity
     requires java.sql;
+    requires java.desktop;
     requires org.mariadb.jdbc;
 
     // FXML Controller Access

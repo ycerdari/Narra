@@ -82,6 +82,30 @@ public final class ShellSmokeTest {
             click("#openRecord");
             assertEquals("Mara Santos", fx(() -> ((Label)node("#people #name")).getText()));
             pair("people");
+            for(String tab: java.util.List.of("contacts","career","documents","privateTab","history","record")){
+                click("#people #"+tab);
+                pair("expanded-"+tab);
+            }
+            // PAYCHECK
+            if(System.getenv("NARRA_FILE_KEY")!=null){
+                click("#people #privateTab");
+                fx(()->{
+                    var request=node("#people #content").lookupAll(".button").stream().map(Button.class::cast)
+                        .filter(btn->btn.getText().equals("Request access")).findFirst().orElseThrow();
+                    request.fire();
+                    ((PasswordField)dialog().lookup(".password-field")).setText(pass);
+                    ((Button)dialog().lookup("#submitForm")).fire();
+                    return null;
+                });
+                ready();
+                fx(()->{
+                    var pane=dialog();
+                    assertTrue(pane.getHeaderText().contains("Pay"));
+                    ((Button)pane.lookupButton(ButtonType.CANCEL)).fire();
+                    return null;
+                });
+                click("#people #record");
+            }
             click("#edit");
             click("#save");
             assertTrue(fx(() -> node("#error").isVisible()));

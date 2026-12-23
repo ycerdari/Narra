@@ -28,7 +28,7 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **develop** for the local MariaDB application.
+Use branch **feature/employee-masterfile-expansion** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -37,18 +37,61 @@ Someone with direct database or laptop access can bypass desktop controls.
 Keep the existing EmployAPP database separate. No script should target `hrdb`.
 This branch contains source and Windows launch scripts. It requires a JDK and MariaDB.
 
-### Step 13 for an existing Step 12 laptop
+### Step 14 on a laptop already running the pilot
 
-The [desktop pilot integration](https://github.com/ycerdari/Narra-Business-App/pull/1)
-includes the desktop shell, laptop pilot and account management changes.
+1. Close Narra. In DBeaver, back up **narra_dev** to a new file outside the project.
+   Verify the dump before proceeding. Keep your pre-upgrade backup.
+2. In IntelliJ choose **Git → Fetch**. Open the branch menu, expand **Remote Branches →
+   origin**, select **feature/employee-masterfile-expansion** and choose **Checkout**.
+3. Double-click **Upgrade-Narra.cmd** from this branch. Check the local database and
+   Flyway output. Continue only with V1–V4 successful and V5 pending. Choose N on
+   unexpected output. The script runs Flyway migrate and validate and launches Narra.
+   Do not run first administrator setup or load the example records again.
+4. Sign in as your existing administrator. Use **Narra.cmd** on later starts.
+   A database-wide SELECT/INSERT/UPDATE grant already covers the new tables.
+   For table-level access, check SELECT and INSERT on file_entries, SELECT and UPDATE
+   on file_key_check and UPDATE on positions and departments with your administrator.
+5. If upgrading fails, stop and inspect Flyway history before retrying. MariaDB DDL
+   can commit partially. Restore the verified backup to a separate database for
+   recovery checks. Do not run clean, reset the counter or overwrite applied SQL.
 
-1. Close Narra. In IntelliJ IDEA, choose **Git → Fetch**.
-2. In the branch menu, check out **develop**. If there is no local copy, choose
-   **Remote Branches → origin → develop → Checkout**.
-3. With **develop** selected, choose **Git → Pull**, confirm **origin/develop**
-   and click **Pull**. Preserve any local edits if prompted.
-4. Double-click **Narra.cmd** and sign in with your existing account. The four
-   migrations and database grants are unchanged. Skip **Setup-Narra.cmd**.
+### File protection on Windows
+
+Narra.cmd uses Windows PowerShell and DPAPI to create or open
+`%LOCALAPPDATA%\Narra\pilot.key`. Keep the same Windows profile. Back up the
+key file and a recoverable Windows profile separately from the database. A copy
+of the file alone cannot unlock data on a different Windows account or machine.
+Losing the profile or key can make protected records permanently unreadable.
+The first protected write binds the database to this key. Do not regenerate it.
+A portable recovery/export facility is outside this pilot.
+
+Pay fields and document bytes use AES-GCM. Other fields, photos, document titles,
+statuses and dates are ordinary database data. Keep titles free of private IDs.
+The trusted desktop process and its children receive the key in their environment.
+Do not print environment variables. Launch from Narra.cmd for protected operations.
+Use only fictional data and trusted test documents, even for uploaded IDs.
+Officers can read employee documents, so keep restricted documents out of that area.
+
+### Windows acceptance checklist
+
+- Use People → Hide list / Show list. Select a fictional person, scroll the 201
+  File, edit Personal details and check the structured name before saving.
+  After that, use Personal details for name changes. Try invalid dates and cancel
+  a dirty form. Change, zoom, reposition, save and remove a portrait.
+- Open Contacts. Test distinct and matching addresses, the primary contact and
+  multiple alternate contacts. Try editing and archiving an alternate.
+- In Career add previous employment and a qualification. Try a reversed date range.
+  Use Edit to change an assignment, then check History by date, actor and action.
+- Upload a trusted PDF, JPEG or PNG up to 5 MB. Verify Open, page navigation,
+  Replace, previous versions and Archive. A due date within 30 days or in the past
+  adds a Today reminder. Replacing or archiving the last due document clears it.
+- Use Pay & IDs as administrator. Try a wrong passphrase, then unlock and save
+  fictional values. Verify the panel masks them again. Officers cannot unlock,
+  and reviewers should see only the directory and on-screen report preview.
+- In Settings add a department and a position. Newly created positions initially
+  work across departments. Assign a department with Edit position. Verify that
+  an assigned position cannot be disabled. Check both themes, close and reopen,
+  verify saved details and test a backup restore in isolation.
 
 ### Verify the laptop pilot
 
@@ -72,7 +115,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **develop** and choose **Checkout**. Reload the Maven project.
+   **feature/employee-masterfile-expansion** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -80,7 +123,7 @@ the selected account or changes to that account. Settings retains the global act
    the scripts in a terminal where the variables are defined. Keep passwords outside Git.
 4. In the project folder, double-click [Setup-Narra.cmd](Setup-Narra.cmd).
    Review Flyway's target and history. For a Step 10 database expect V1 to be
-   applied and V2–V4 pending. Continue only if the local target and versions match.
+   applied and V2–V5 pending. Continue only if the local target and versions match.
    The script runs migrate and validate, generates a setup token for that process
    and launches JavaFX. If Flyway reports an error, address it before continuing.
    Do not run clean or edit applied migrations.
@@ -93,7 +136,7 @@ the selected account or changes to that account. Settings retains the global act
    its original counter and persists the examples. Alternatively choose **People →
    New employee** to start at 0001.
 7. Quit after setup. On subsequent starts double-click [Narra.cmd](Narra.cmd)
-   or open **View → Tool Windows → Maven → Plugins → javafx → javafx:run**.
+   for access to the protected file key.
    The first build needs internet to resolve Maven dependencies. With these cached,
    use `.\mvnw.cmd -o javafx:run` for offline operation while MariaDB is running.
 
@@ -188,8 +231,7 @@ fields at runtime. The Scene Builder canvas shows only the layout.
 
 ### Scope after the pilot
 
-Private pay and government IDs remain unavailable. Separate permission review,
-protected storage, shared services, time and leave, payroll calculations,
+Production security review, portable key recovery, shared services, time and leave, payroll calculations,
 payslips, and a packaged Windows installer remain future work.
 
 ## Technology Stack
@@ -219,6 +261,8 @@ payslips, and a packaged Windows installer remain future work.
 
 ## Verification
 
+For encrypted integration checks set NARRA_FILE_KEY to a disposable Base64-encoded 32-byte random test key in the test process only. Never reuse the laptop key.
+
 Run unit tests with `.\mvnw.cmd clean verify`. They check the five original ID
 examples, validation, CSV formatting and PDF pagination. Run the integration
 suite only with a **fresh, disposable, empty** local database named `narra_test`
@@ -239,7 +283,7 @@ removal leaves the contact and employee revision unchanged.
 
 Add `"-Dnarra.largeDirectory=true"` to the UI test command to populate 998 extra synthetic accounts in the test database and check the directory at 1,000 accounts.
 
-The suite runs Flyway twice, tests authorization, simultaneous hires, a simulated
+The suite migrates a populated V4 fixture to V5, validates a repeat migration and tests authorization, simultaneous hires, a simulated
 write interruption, stale versions, archive/reactivation and persistence across
 sessions. The optional JavaFX walkthrough exercises sign-in, contact editing,
 unsaved changes, both themes, report filtering, locking and reviewer restrictions.

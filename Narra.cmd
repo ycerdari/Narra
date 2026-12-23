@@ -8,7 +8,8 @@ rem Do not pass migration credentials to the desktop JVM.
 set "FLYWAY_USER="
 set "FLYWAY_PASSWORD="
 set "FLYWAY_URL="
-call mvnw.cmd javafx:run
+rem The per-user file key is protected by Windows DPAPI. Never echo it.
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; $dir=Join-Path $env:LOCALAPPDATA 'Narra'; [void][IO.Directory]::CreateDirectory($dir); $file=Join-Path $dir 'pilot.key'; if(-not [IO.File]::Exists($file)){ $key=New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key); $blob=[Security.Cryptography.ProtectedData]::Protect($key,$null,'CurrentUser'); $stream=[IO.File]::Open($file,'CreateNew','Write','None'); try{$stream.Write($blob,0,$blob.Length)}finally{$stream.Dispose()} }; $env:NARRA_FILE_KEY=[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($file),$null,'CurrentUser')); & '.\mvnw.cmd' 'javafx:run'; exit $LASTEXITCODE"
 if errorlevel 1 goto failed
 exit /b 0
 

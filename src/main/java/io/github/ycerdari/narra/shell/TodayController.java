@@ -114,6 +114,7 @@ public final class TodayController {
         reveal();
         rows.getSelectionModel().clearSelection();
         String text = switch (issue) {
+            case EXPIRY -> "Documents updated.";
             case CONTACT -> "Emergency contact added.";
             case EMAIL -> "Work email added.";
             case POSITION -> "Position assigned.";

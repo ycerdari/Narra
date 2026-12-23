@@ -124,13 +124,20 @@ final class Directory {
             event = previous.contact().isBlank() && !d.contact().isBlank() ? "Emergency contact added" : "Updated 201 file";
         }
         long id = one(c, "SELECT id FROM employees WHERE code=?", r -> r.getLong(1), code);
-        if (d.contact().isBlank()) {
-            update(c, "DELETE FROM emergency_contacts WHERE employee_id=?", id);
-        } else {
+        if (!d.contact().isBlank()) {
             update(c, """
                     INSERT INTO emergency_contacts(employee_id,contact_name,relationship,phone) VALUES(?,?,?,?)
                     ON DUPLICATE KEY UPDATE contact_name=VALUES(contact_name),relationship=VALUES(relationship),phone=VALUES(phone)
                     """, id,d.contact(),d.relationship(),d.phone());
+        } else if (previous != null && !previous.contact().isBlank()) {
+            // Only an explicit removal needs DELETE. New files can have no contact.
+            try {
+                update(c, "DELETE FROM emergency_contacts WHERE employee_id=?", id);
+            } catch (SQLException ex) {
+                if (ex.getErrorCode() != 1142) throw ex;
+                throw new IllegalStateException("The database account cannot remove an emergency contact. "
+                        + "Keep the existing contact or ask your database administrator. No changes were saved.", ex);
+            }
         }
         record(c, code, event, null);
         return code;

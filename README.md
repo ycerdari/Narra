@@ -84,7 +84,9 @@ Flyway must be on PATH for the setup script. It reads migrations from
 The application needs SELECT on pilot tables, INSERT on users, user_roles,
 departments, positions, employees, emergency_contacts, employment_history and
 audit_events, UPDATE on users, user_roles, employees, emergency_contacts and
-id_counters, and DELETE only on emergency_contacts for clearing a primary contact.
+id_counters. Loading examples and saving files without contacts work with those
+permissions. Only clearing an existing contact requires DELETE on emergency_contacts.
+If that permission is absent, Narra keeps the original file and contact intact.
 Keep migration, database administration and backup privileges separate. Rotate
 previously exposed development credentials before use. Check any compatibility
 warning against the installed MariaDB and Flyway versions.
@@ -192,6 +194,12 @@ and its own test user. Set `NARRA_TEST_URL`, `NARRA_TEST_USER` and
 `NARRA_TEST_PASSWORD`. The test user needs schema privileges including
 TRIGGER on that test database. Tests refuse a nonempty database and leave
 their synthetic data in place. The UI scenario needs a graphical desktop.
+
+To test with the laptop's restricted application permissions, also set
+`NARRA_TEST_APP_USER` and `NARRA_TEST_APP_PASSWORD` for a second test account
+with only SELECT, INSERT and UPDATE on `narra_test`. The normal test account
+still runs migrations and prepares fixtures. The UI test checks that a denied
+removal leaves the contact and employee revision unchanged.
 
 ```powershell
 .\mvnw.cmd "-Dnarra.integration=true" "-Dnarra.uiTests=true" clean verify

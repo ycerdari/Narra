@@ -37,9 +37,14 @@ class PilotTest {
         flyway.validate();
         assertEquals(0, flyway.migrate().migrationsExecuted);
         var db = new Database(url, user, password);
+        // Optionally exercise the same non-DELETE grants used by the Windows pilot.
+        var appUser = System.getenv("NARRA_TEST_APP_USER");
+        var appPassword = System.getenv("NARRA_TEST_APP_PASSWORD");
+        assertEquals(appUser == null, appPassword == null, "Provide both test application credentials or neither");
+        var appDb = appUser == null ? db : new Database(url, appUser, appPassword);
         String token = UUID.randomUUID().toString();
         String pass = UUID.randomUUID().toString();
-        var pilot = new Pilot(db, token);
+        var pilot = new Pilot(appDb, token);
         assertThrows(IllegalArgumentException.class, () -> pilot.bootstrap("user1", pass, "invalid"));
         boolean ui = Boolean.getBoolean("narra.uiTests");
         if (ui) new io.github.ycerdari.narra.shell.ShellSmokeTest().exercise(pilot, pass, token);
@@ -50,9 +55,24 @@ class PilotTest {
             if (ui) {
                 var updatedContact = owner.load().get("0023");
                 assertEquals("Ana Santos", updatedContact.contact());
-                owner.save(updatedContact, new Draft(updatedContact.name(), updatedContact.role(), updatedContact.department(),
-                        updatedContact.email(), "", "", "", "", "", "Regular", updatedContact.start()));
+                var clear = new Draft(updatedContact.name(), updatedContact.role(), updatedContact.department(),
+                        updatedContact.email(), "", "", "", "", "", "Regular", updatedContact.start());
+                if (appUser != null) {
+                    var denied = assertThrows(IllegalStateException.class, () -> owner.save(updatedContact, clear));
+                    assertTrue(denied.getMessage().contains("cannot remove an emergency contact"));
+                    assertEquals(updatedContact, owner.load().get("0023"));
+                }
+                // Restore the starting fixture and exercise an authorized removal.
+                try (var fixtureOwner = new Pilot(db, null).signIn("owner", pass)) {
+                    fixtureOwner.save(updatedContact, clear);
+                }
             } else owner.loadExamples();
+            var examples = owner.load();
+            assertEquals(8, examples.people().size());
+            assertEquals("0031", examples.nextCode());
+            var noContact = examples.get("0023");
+            assertTrue(noContact.contact().isEmpty());
+            assertTrue(owner.save(noContact, noContact.draft()).saved().contact().isEmpty());
             assertEquals(3, owner.load().tasks().size());
             assertThrows(IllegalArgumentException.class, owner::loadExamples);
             owner.createAccount("editor", pass, Role.OFFICER);
@@ -73,7 +93,7 @@ class PilotTest {
             assertEquals(2, change.workspace().tasks().size());
             assertEquals("0031", change.workspace().nextCode());
             assertThrows(IllegalArgumentException.class, () -> editor.save(before, before.draft()));
-            var renewed = new Pilot(db, null).signIn("editor", pass);
+            var renewed = new Pilot(appDb, null).signIn("editor", pass);
             assertEquals("Example Contact", renewed.load().get("0023").contact());
             assertFalse(owner.load().audit().toString().contains("Example Contact"));
             assertFalse(owner.load().history().toString().contains("0917"));

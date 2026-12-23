@@ -64,7 +64,9 @@ final class Database {
             String message = switch (ex.getErrorCode()) {
                 case 1062 -> "That email, name or code is already registered. Check inactive files as well.";
                 case 1146, 1054 -> "The pilot schema is missing or outdated. Run the Flyway migrations first.";
-                case 1045, 1044, 1142 -> "Check the local MariaDB credentials and application permissions.";
+                case 1045 -> "MariaDB rejected the application login. Check NARRA_DB_USER and NARRA_DB_PASSWORD.";
+                case 1044 -> "The application account cannot access this MariaDB database. Check its database permissions.";
+                case 1142, 1143 -> "MariaDB denied this operation. Check the application account's table permissions.";
                 case 1020, 1205, 1213 -> "Another update is in progress. Refresh and try again.";
                 default -> "Cannot complete the database operation. Check local MariaDB and retry.";
             };

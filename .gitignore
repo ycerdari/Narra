@@ -1,0 +1,113 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+.kotlin
+
+### IntelliJ IDEA ###
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+# ==========================================
+# NARRA BUSINESS APPLICATION
+# ==========================================
+
+# IntelliJ IDEA
+.idea/
+.run/
+
+# Build directories
+out/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local configuration
+database.properties
+database-local.properties
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Flyway local configuration
+flyway.conf
+flyway.user.toml
+flyway-local.toml
+
+# Credentials and certificates
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Database backups
+backups/
+dumps/
+*.bak
+*.dump
+*.sql.gz
+*.sql.bak
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and crash reports
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Employee and payroll data
+exports/
+generated-reports/
+generated-payslips/
+employee-documents/
+employee-photos/
+local-data/
+
+# Temporary files
+temp/
+*.tmp
+*.temp
+*.swp
+
+# Operating system
+Thumbs.db
+Desktop.ini

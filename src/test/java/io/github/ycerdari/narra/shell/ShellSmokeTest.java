@@ -54,6 +54,31 @@ public final class ShellSmokeTest {
                 }
                 return null;
             });
+            var done=new CountDownLatch(1);
+            fx(()->{
+                for(boolean dark:new boolean[]{false,true}){
+                    var image=Visuals.icon(dark);
+                    var px=image.getPixelReader();
+                    assertEquals(0,px.getArgb(6,6)>>>24);
+                    assertEquals(0,px.getArgb(110,35)>>>24);
+                    assertEquals(255,px.getArgb(132,80)>>>24);
+                    var art=Opening.artwork(dark);
+                    ((javafx.scene.shape.Rectangle)art.lookup("#launchFill")).setWidth(142);
+                    var main=scene;
+                    scene=new Scene(art,695,380);
+                    try{saveFrame(dark?"opening-dark":"opening");}finally{scene=main;}
+                }
+                Opening.play(done::countDown);
+                return null;
+            });
+            assertTrue(done.await(8,TimeUnit.SECONDS),"Opening transition did not finish");
+            type("#welcome #password","synthetic sample");
+            click("#eye");
+            assertTrue(fx(()->node("#revealed").isVisible()));
+            assertEquals("synthetic sample",fx(()->((TextField)node("#revealed")).getText()));
+            click("#eye");
+            assertFalse(fx(()->node("#revealed").isVisible()));
+            type("#welcome #password","");
             snap("welcome");
             click("#appearance");
             snap("welcome-dark");
@@ -65,6 +90,10 @@ public final class ShellSmokeTest {
             type("#token", token);
             click("#enter");
             assertTrue(fx(() -> node("#settings").isVisible()), fx(() -> ((Label)node("#explanation")).getText()));
+            click("#reduce");
+            assertFalse(fx(()->Visuals.motion));
+            click("#reduce");
+            assertTrue(fx(()->Visuals.motion));
             snap("empty-settings");
             fx(() -> {
                 Platform.runLater(() -> {
@@ -285,7 +314,12 @@ public final class ShellSmokeTest {
         // Let virtualized rows and newly shown panes complete their first layout.
         fx(() -> { scene.getRoot().applyCss(); scene.getRoot().layout(); return null; });
         Thread.sleep(210);
-        fx(() -> {
+        fx(() -> { saveFrame(name); return null; });
+    }
+
+    private void saveFrame(String name) throws Exception {
+        String dir=System.getProperty("narra.previewDir");
+        if(dir==null)return;
             var image = scene.snapshot(null);
             int w = (int)image.getWidth(), h = (int)image.getHeight();
             int[] pixels = new int[w*h];
@@ -293,7 +327,5 @@ public final class ShellSmokeTest {
             var out = new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
             out.setRGB(0,0,w,h,pixels,0,w);
             ImageIO.write(out, "png", Files.createDirectories(Path.of(dir)).resolve(name+".png").toFile());
-            return null;
-        });
     }
 }

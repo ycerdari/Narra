@@ -8,8 +8,8 @@
 
     <groupId>io.github.ycerdari</groupId>
     <artifactId>narra</artifactId>
-    <version>1.0-SNAPSHOT</version>
-    <name>Narra-Business-App</name>
+    <version>1.0.0</version>
+    <name>Narra</name>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

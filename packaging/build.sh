@@ -18,7 +18,7 @@ javac --release 25 -encoding UTF-8 --module-path "$fx:$work/app" -d "$work/class
 cp -r src/main/resources/. "$work/classes/"
 jar --create --file "$work/app/Narra.jar" --main-class io.github.ycerdari.narra.DesktopLauncher -C "$work/classes" .
 java -Djava.awt.headless=true -cp "$work/classes" packaging/Icon.java src/main/resources/io/github/ycerdari/narra/assets/identity.png "$work/Narra.ico"
-cp packaging/*.nsi README.md "$work/"
+cp packaging/*.nsi LICENSE.md SECURITY.md THIRD-PARTY-NOTICES.md CHANGELOG.md README.md "$work/"
 cd "$work"
 zulu=zulu25.38.201-ca-fx-jre25.0.5.1-win_x64
 if [ -z "${NARRA_RUNTIME_ZIP:-}" ];then

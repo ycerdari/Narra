@@ -1,0 +1,49 @@
+name: Narra 1.0.0 Windows release
+on:
+  push:
+    branches: ['release/1.0.0']
+permissions:
+  contents: read
+concurrency: narra-release-1-0-0
+jobs:
+  package:
+    if: github.repository == 'ycerdari/Narra'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: sudo apt-get update && sudo apt-get install -y nsis xvfb
+      - name: Verify and package
+        run: |
+          xvfb-run -a bash packaging/build.sh
+          mkdir dist
+          cp target/windows.*/Narra-Setup-x64.exe dist/Narra-1.0.0-Setup-x64.exe
+          cd dist
+          7z t Narra-1.0.0-Setup-x64.exe
+          sha256sum Narra-1.0.0-Setup-x64.exe > Narra-1.0.0-Setup-x64.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Publish once without replacing an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c Narra-1.0.0-Setup-x64.exe.sha256
+          gh release create v1.0.0 Narra-1.0.0-Setup-x64.exe{,.sha256} --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Narra 1.0.0 for Windows x64' --notes "First evaluation build. Use fictional records only. Unsigned installer with bundled JavaFX. Requires local MariaDB and schema V7. See the [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/v1.0.0/README.md) before installation."

@@ -111,3 +111,14 @@ temp/
 # Operating system
 Thumbs.db
 Desktop.ini
+
+# Private keys, local configuration and release binaries
+*.pfx
+*.p12
+*.jks
+*.key
+*.exe
+*.sql.gz
+*.sql.zip
+.env.*
+!.env.example

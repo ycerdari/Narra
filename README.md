@@ -10,31 +10,33 @@ A desktop business application designed for Philippine organizations.
 [![JavaFX](https://img.shields.io/badge/JavaFX-25-174D38?style=flat-square)](https://openjfx.io/)
 [![MariaDB](https://img.shields.io/badge/MariaDB-13.1-174D38?style=flat-square)](https://mariadb.org/)
 [![Maven](https://img.shields.io/badge/Build-Maven-174D38?style=flat-square)](https://maven.apache.org/)
-![Status](https://img.shields.io/badge/Status-In%20Development-A47C39?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.0.0-174D38?style=flat-square)
+![Platform](https://img.shields.io/badge/Windows-x64-174D38?style=flat-square)
+
+[Windows download](https://github.com/ycerdari/Narra/releases/tag/v1.0.0) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md) · [License](LICENSE.md)
 
 </div>
 
----
+## Getting started
 
-## Overview
+Narra brings employee records, attendance and payroll preparation into a single Windows workspace. Open **Today** to review incomplete records, **People** to update a 201 file or **Reports** to export a directory.
 
-Narra is a Windows-first desktop application for managing
-employee information, organizational records, attendance,
-and payroll operations.
+> **Evaluation only.** Use fictional records on one trusted laptop. Native Windows installation is pending verification.
 
-The project aims to provide a comfortable desktop experience
-for human resources and administrative personnel, with an
-emphasis on usability, data integrity, and maintainability.
+1. Download **Narra-1.0.0-Setup-x64.exe** and its SHA-256 file from the release assets. The installer is unsigned.
+2. Prepare local MariaDB and Flyway using the guide below. The installer includes Java and JavaFX. It does not install the database or run migrations.
+3. For an existing V6 pilot, back up the database and preserve the Windows profile and pilot.key before running **Upgrade-Narra.cmd**. Skip migration if V7 is already successful.
+4. Run the installer under the same Windows account and open **Start → Narra**.
 
 ## Laptop pilot
 
-### Step 21 · Windows presentation
+### Windows appearance
 
 Launch from Narra.cmd or the updated installer. The opening scene uses the original landscape with a short animated meter. The canopy is transparent in the app and Windows package. Settings → Reduce motion disables the launch sequence and the fades used for pages, tabs, task details and dialogs. The password visibility button is off by default. Existing usernames and credentials still work. Use **-Dnarra.nativeTitleBar=true** as a JVM option to opt out of the Windows extended header.
 
 
-Use branch **feature/step-21-visuals** for the local MariaDB application.
-The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
+Use branch **release/1.0.0** for the local MariaDB application.
+The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
 **Use fictional records only.** This pilot assumes one trusted Windows operator.
@@ -47,7 +49,7 @@ This branch contains source and Windows launch scripts. It requires a JDK and Ma
 1. Close Narra. In DBeaver, back up **narra_dev** to a new file outside the project.
    Verify the dump and preserve your Windows profile and pilot.key before proceeding. Keep your pre-upgrade backup.
 2. In IntelliJ choose **Git → Fetch**. Open the branch menu, expand **Remote Branches →
-   origin**, select **feature/step-21-visuals** and choose **Checkout**.
+   origin**, select **release/1.0.0** and choose **Checkout**.
 3. Double-click **Upgrade-Narra.cmd** from this branch. Check the local database and
    Flyway output. Continue only with V1–V6 successful and V7 pending. Choose N on
    unexpected output. The script runs Flyway migrate and validate and launches Narra.
@@ -210,7 +212,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/step-21-visuals** and choose **Checkout**. Reload the Maven project.
+   **release/1.0.0** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -440,5 +442,4 @@ GitHub: [@ycerdari](https://github.com/ycerdari)
 
 Copyright © 2026 Cyril Walter M. Custodio.
 
-All rights reserved. No open-source license has been
-granted at this stage.
+All rights reserved. See the [evaluation terms](LICENSE.md) and [third-party notices](THIRD-PARTY-NOTICES.md).

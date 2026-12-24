@@ -1,4 +1,10 @@
 Unicode true
+VIProductVersion "1.0.0.0"
+VIAddVersionKey "ProductName" "Narra"
+VIAddVersionKey "ProductVersion" "1.0.0"
+VIAddVersionKey "FileVersion" "1.0.0"
+VIAddVersionKey "LegalCopyright" "Copyright 2026 Cyril Walter M. Custodio"
+VIAddVersionKey "FileDescription" "Narra Launcher"
 RequestExecutionLevel user
 SilentInstall silent
 Icon "Narra.ico"

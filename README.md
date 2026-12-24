@@ -13,11 +13,13 @@ A desktop business application designed for Philippine organizations.
 ![Version](https://img.shields.io/badge/Version-1.0.0-174D38?style=flat-square)
 ![Platform](https://img.shields.io/badge/Windows-x64-174D38?style=flat-square)
 
-[Windows download](https://github.com/ycerdari/Narra/releases/tag/v1.0.0) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md) · [License](LICENSE.md)
+[Windows releases](https://github.com/ycerdari/Narra/releases) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md) · [License](LICENSE.md)
 
 </div>
 
 ## Getting started
+
+[Windows setup and verification checklist](qa/STEP-22.md) · [Build status](https://github.com/ycerdari/Narra/actions?query=branch%3Arelease%2F1.0.0)
 
 Narra brings employee records, attendance and payroll preparation into a single Windows workspace. Open **Today** to review incomplete records, **People** to update a 201 file or **Reports** to export a directory.
 

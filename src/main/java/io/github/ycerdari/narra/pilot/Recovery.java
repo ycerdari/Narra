@@ -34,6 +34,8 @@ public final class Recovery {
                             Object value=rows.getObject(i);
                             if(value==null){text.append("NULL");continue;}
                             switch(meta.getColumnType(i)){
+                                case Types.TIMESTAMP -> text.append("'").append(rows.getObject(i,java.time.LocalDateTime.class)
+                                    .format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSSSSS",Locale.ROOT))).append("'");
                                 case Types.BIT,Types.BOOLEAN -> text.append(rows.getBoolean(i)?1:0);
                                 case Types.TINYINT,Types.INTEGER,Types.SMALLINT,Types.BIGINT -> text.append(rows.getLong(i));
                                 case Types.BINARY,Types.VARBINARY,Types.LONGVARBINARY,Types.BLOB ->

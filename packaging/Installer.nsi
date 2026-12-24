@@ -5,7 +5,7 @@ OutFile "Narra-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\NarraPilot"
 Icon "Narra.ico"
 UninstallIcon "Narra.ico"
-SetCompressor /SOLID lzma
+SetCompressor zlib
 !include "MUI2.nsh"
 !include "x64.nsh"
 !define MUI_ICON "Narra.ico"

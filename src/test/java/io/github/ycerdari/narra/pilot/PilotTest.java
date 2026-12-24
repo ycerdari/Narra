@@ -201,6 +201,7 @@ class PilotTest {
                 assertFalse(archivedFile.tasks().stream().anyMatch(t->t.issue()==Workspace.Issue.EXPIRY));
                 assertArrayEquals(bytes,owner.document(file));
             }
+            db.transact(c -> Database.update(c, "UPDATE employment_history SET occurred_at='2025-01-15 08:01:02.028' ORDER BY id LIMIT 1"));
             verifyAttendance(pilot,owner,editor,reader,pass);
             owner.updateAccount("reader", Role.OFFICER, false);
             assertThrows(Pilot.Expired.class, reader::load);
@@ -297,6 +298,7 @@ class PilotTest {
             var sql=path.resolveSibling("restored.sql");
             owner.backup(archive,sql,false,pass);
             assertTrue(java.nio.file.Files.readString(sql).contains("CREATE TABLE `payroll_slips`"));
+            assertTrue(java.nio.file.Files.readString(sql).contains("2025-01-15 08:01:02.028000"));
             if(System.getenv("NARRA_TEST_RECOVERY")!=null)
                 java.nio.file.Files.copy(sql,java.nio.file.Path.of(System.getenv("NARRA_TEST_RECOVERY")));
             var corrupted=java.nio.file.Files.readAllBytes(archive);

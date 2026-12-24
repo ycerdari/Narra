@@ -28,7 +28,7 @@ public final class TodayController {
     void init(ShellController controller) {
         shell = controller;
         live.setOnAction(e->shell.time("Review"));
-        split.setDividerPositions(.624);
+        split.setDividerPositions(.59);
         icon(create, "add");
         icon(refresh, "refresh");
         refresh.setOnAction(e -> shell.refresh());
@@ -46,8 +46,10 @@ public final class TodayController {
             if (e.getClickCount() == 2 && rows.getSelectionModel().getSelectedItem() != null)
                 open(rows.getSelectionModel().getSelectedItem());
         });
-        bay.visibleProperty().bind(rows.widthProperty().greaterThanOrEqualTo(543)
-                .and(split.heightProperty().greaterThan(510)));
+        bay.fitWidthProperty().bind(rows.widthProperty().multiply(.54));
+        bay.fitHeightProperty().bind(bay.fitWidthProperty().divide(3));
+        bay.visibleProperty().bind(rows.widthProperty().greaterThanOrEqualTo(425)
+                .and(split.heightProperty().greaterThan(435)));
         bay.managedProperty().bind(bay.visibleProperty());
         detailsToggle.setOnAction(e -> {
             if (detailsToggle.isSelected()) reveal();
@@ -60,7 +62,7 @@ public final class TodayController {
     private void reveal() {
         if (!split.getItems().contains(detailPane)) {
             split.getItems().add(detailPane);
-            split.setDividerPositions(.624);
+            split.setDividerPositions(.59);
         }
         detailsToggle.setSelected(true);
     }
@@ -107,8 +109,12 @@ public final class TodayController {
         var p = row.person;
         var open = button(row.issue == null ? "View history" : "Open 201 file", "outlined", () -> open(row));
         open.setId("openRecord");
-        detail.getChildren().addAll(portrait(p, 94, false), label(p.name(), "title"),
-                label(p.code() + "    /    " + (p.role().isEmpty() ? p.department() : p.role()), "subtle"),
+        var summary=new VBox(7,label(p.name(),"title"),label(p.code()+"    •    "+(p.role().isEmpty()?p.department():p.role()),"subtle"));
+        summary.setMinWidth(0);
+        var person=new javafx.scene.layout.HBox(15,portrait(p,94,false),summary);
+        person.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Visuals.reveal(detail);
+        detail.getChildren().addAll(person,
                 new Separator(), label(row.issue == null ? row.text : row.issue.title, "h2"),
                 label(row.issue == null ? "Recorded " + row.time : row.issue.instruction, "body"), open);
     }
@@ -125,7 +131,13 @@ public final class TodayController {
         };
         var view = button("View history", "outlined", () -> shell.open(saved, null, true));
         view.setId("viewHistory");
-        detail.getChildren().setAll(label("Changes saved", "title"), label(saved.name() + "    /    " + saved.code(), "strong"),
+        var savedTitle=label("Changes saved","title");
+        savedTitle.getStyleClass().add("saved-title");
+        var check=label("✓","saved-check");
+        check.setAlignment(javafx.geometry.Pos.CENTER);
+        savedTitle.setGraphic(check);savedTitle.setGraphicTextGap(12);
+        Visuals.reveal(detail);
+        detail.getChildren().setAll(savedTitle, label(saved.name() + "    /    " + saved.code(), "strong"),
                 label(text, "body"), view);
     }
 }

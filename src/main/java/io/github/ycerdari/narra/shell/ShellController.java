@@ -32,7 +32,12 @@ public final class ShellController {
     private Workspace data = Workspace.empty();
     private Session session;
     private Supplier<Pilot> connection;
-    @FXML private Label operator;
+    @FXML private Label operator, company;
+    @FXML private Separator companyLine;
+    void reduceMotion(boolean reduce){
+        Visuals.motion=!reduce;
+        display.putBoolean("reduceMotion",reduce);
+    }
     boolean kiosk;
     private Stage stage;
     private final TimeView clock=new TimeView(this);
@@ -98,6 +103,7 @@ public final class ShellController {
         peopleController.init(this);
         reportsController.init(this);
         welcomeController.init(this);
+        Visuals.motion=!display.getBoolean("reduceMotion",false);
         settingsController.init(this);
         accountsController.init(this);
         try {
@@ -254,12 +260,13 @@ public final class ShellController {
 
     private void showWelcome() {
         search.clear();
-        for (Node n : List.of(rail, searchBar, lock, status)) visible(n, false);
+        for (Node n : List.of(rail, searchBar, lock, status,company,companyLine)) visible(n, false);
         for (var page : pages.getChildren()) page.setVisible(page == welcome);
+        reveal(welcome);
     }
 
     void enter() {
-        for (Node n : List.of(rail, searchBar, lock, status)) visible(n, true);
+        for (Node n : List.of(rail, searchBar, lock, status,company,companyLine)) visible(n, true);
         welcome.setVisible(false);
         peopleController.reset();
         reportsController.clear();
@@ -274,6 +281,7 @@ public final class ShellController {
         theme = mode;
         display.put("mode", theme.name());
         applyTheme();
+        reveal(pages);
     }
 
     private void applyTheme() {
@@ -304,6 +312,7 @@ public final class ShellController {
         peopleController.closeEditor();
         current = next;
         for (var page : pages.getChildren()) page.setVisible(page == next);
+        reveal(next);
         selected(active, timeNav,schedulesNav,todayNav, peopleNav, reportsNav, accountsNav, settingsNav);
         message("Local workspace");
         return true;

@@ -43,7 +43,7 @@ public final class SaveDialog {
             shell.activeDialog(null);
             for (var node : form.getChildren()) if (node instanceof PasswordField field) field.clear();
         });
-        dialog.setOnShown(e -> shell.activeDialog(this));
+        dialog.setOnShown(e -> {shell.activeDialog(this);Visuals.reveal(form);});
     }
 
     private boolean forced;

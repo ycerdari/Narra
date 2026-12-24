@@ -17,7 +17,7 @@ fx=$(find "$NARRA_JARS" -name 'javafx-*-25.0.2-linux.jar' | paste -sd:)
 javac --release 25 -encoding UTF-8 --module-path "$fx:$work/app" -d "$work/classes" $(find src/main/java -name '*.java')
 cp -r src/main/resources/. "$work/classes/"
 jar --create --file "$work/app/Narra.jar" --main-class io.github.ycerdari.narra.DesktopLauncher -C "$work/classes" .
-java -Djava.awt.headless=true packaging/Icon.java src/main/resources/io/github/ycerdari/narra/assets/identity.png "$work/Narra.ico"
+java -Djava.awt.headless=true -cp "$work/classes" packaging/Icon.java src/main/resources/io/github/ycerdari/narra/assets/identity.png "$work/Narra.ico"
 cp packaging/*.nsi README.md "$work/"
 cd "$work"
 zulu=zulu25.38.201-ca-fx-jre25.0.5.1-win_x64

@@ -26,11 +26,11 @@ final class CredentialsDialog {
             role.setMaxWidth(Double.MAX_VALUE);
             field(form, "Username", user, "localName");
             field(form, "Account role", role, "localRole");
-        } else field(form, "Current passphrase", current, "oldPass");
-        field(form, "New passphrase (15–256 characters)", next, "newPass");
-        field(form, "Confirm new passphrase", repeat, "confirmPass");
-        dialog = new SaveDialog(shell, owner, creating ? "New local account" : "Change passphrase",
-                creating ? "Create account" : "Save passphrase", form, this::save);
+        } else field(form, "Current password", current, "oldPass");
+        field(form, "New password (15–256 characters)", next, "newPass");
+        field(form, "Confirm new password", repeat, "confirmPass");
+        dialog = new SaveDialog(shell, owner, creating ? "New local account" : "Change password",
+                creating ? "Create account" : "Save password", form, this::save);
     }
 
     private void field(VBox form, String title, Control field, String id) {
@@ -50,14 +50,14 @@ final class CredentialsDialog {
         if (created != null && !name.matches("[a-z0-9][a-z0-9._-]{2,47}")) {
             dialog.error(user, "Use 3–48 characters. Start with a letter or digit. Periods, hyphens and underscores are allowed.");
         } else if (created == null && old.isBlank()) {
-            dialog.error(current, "Enter your current passphrase.");
+            dialog.error(current, "Enter your current password.");
         } else if (secret.strip().length() < 15 || secret.length() > 256) {
-            dialog.error(next, "Use a passphrase of 15 to 256 characters.");
+            dialog.error(next, "Use a password of 15 to 256 characters.");
         } else if (!secret.equals(repeat.getText())) {
             repeat.clear();
-            dialog.error(repeat, "Passphrases do not match. Confirm your new passphrase again.");
+            dialog.error(repeat, "Passwords do not match. Confirm your new password again.");
         } else if (created == null && old.equals(secret)) {
-            dialog.error(next, "Choose a different passphrase.");
+            dialog.error(next, "Choose a different password.");
         } else {
             dialog.busy();
             var session = shell.session();
@@ -73,7 +73,7 @@ final class CredentialsDialog {
                     return true;
                 }, done -> {
                     dialog.finish();
-                    shell.success("Passphrase updated.");
+                    shell.success("Password updated.");
                 }, message -> dialog.error(current, message));
             }
         }

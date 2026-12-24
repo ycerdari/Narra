@@ -15,7 +15,7 @@ Section
   System::Call 'kernel32::SetEnvironmentVariableW(w "FLYWAY_URL",p 0)'
   System::Call 'kernel32::SetEnvironmentVariableW(w "NARRA_SETUP_TOKEN",p 0)'
   ClearErrors
-  ExecWait '"$EXEDIR\runtime\bin\javaw.exe" --add-modules javafx.controls,javafx.fxml --enable-native-access=javafx.graphics -cp "$EXEDIR\app\*" io.github.ycerdari.narra.DesktopLauncher $0' $1
+  ExecWait '"$EXEDIR\runtime\bin\javaw.exe" -Djavafx.enablePreview=true --add-modules javafx.controls,javafx.fxml --enable-native-access=javafx.graphics -cp "$EXEDIR\app\*" io.github.ycerdari.narra.DesktopLauncher $0' $1
   IfErrors fail
   StrCmp $1 "0" done
   fail:

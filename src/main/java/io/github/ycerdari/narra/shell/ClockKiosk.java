@@ -71,7 +71,7 @@ final class ClockKiosk {
         }
         form.getChildren().setAll(status,employee,secret,pad,button("Exit kiosk","outlined",()->{
             exiting=true;employee.clear();secret.clear();status.setText("Administrator authorization");
-            secret.setPromptText("Administrator passphrase");
+            secret.setPromptText("Administrator password");
             form.getChildren().setAll(status,secret,button("Exit kiosk","primary",()->submit(-1)),button("Cancel","outlined",this::start));
         }));
         employee.requestFocus();

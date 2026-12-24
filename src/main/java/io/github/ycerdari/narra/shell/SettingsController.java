@@ -9,7 +9,7 @@ import static io.github.ycerdari.narra.shell.Visuals.visible;
 
 public final class SettingsController {
     @FXML private ToggleButton light, dark, system;
-    @FXML private CheckBox compact;
+    @FXML private CheckBox compact, reduce;
     @FXML private Button backup,verify,extract,timeRules, examples, lock, password, manage, addOption, refresh;
     @FXML private VBox administration, organization;
     @FXML private Label feedback;
@@ -33,6 +33,8 @@ public final class SettingsController {
             button.setGraphic(swatch);
             button.setOnAction(e -> shell.chooseTheme(mode));
         }
+        reduce.setSelected(!Visuals.motion);
+        reduce.setOnAction(e->shell.reduceMotion(reduce.isSelected()));
         compact.setOnAction(e -> shell.setCompact(compact.isSelected()));
         lock.setOnAction(e -> shell.lock());
         password.setOnAction(e -> new CredentialsDialog(shell, password, null).show());
@@ -69,7 +71,7 @@ public final class SettingsController {
         var sql=extract?picker.showSaveDialog(window):null;
         if(extract&&sql==null)return;
         var pass=new PasswordField();
-        var form=new VBox(8,new Label("Administrator passphrase"),pass);
+        var form=new VBox(8,new Label("Administrator password"),pass);
         var session=shell.session();
         class Check {
             final SaveDialog dialog=new SaveDialog(shell,backup,extract?"Create a sensitive plaintext SQL file?":create?"Encrypt pilot database":"Verify encrypted archive","Continue",form,this::submit);

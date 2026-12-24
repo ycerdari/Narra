@@ -101,6 +101,7 @@
                 <configuration>
                     <mainClass>io.github.ycerdari.narra/io.github.ycerdari.narra.NarraApplication</mainClass>
                     <launcher>narra</launcher>
+                    <options><option>-Djavafx.enablePreview=true</option></options>
                     <jlinkZipName>narra</jlinkZipName>
                     <jlinkImageName>narra</jlinkImageName>
                     <noManPages>true</noManPages>

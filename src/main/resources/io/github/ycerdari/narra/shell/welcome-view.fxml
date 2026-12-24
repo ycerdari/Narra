@@ -9,16 +9,22 @@
     </StackPane>
     <ScrollPane HBox.hgrow="ALWAYS" minWidth="390" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER">
         <StackPane>
-            <VBox alignment="CENTER_LEFT" maxWidth="402" maxHeight="-Infinity" spacing="13" styleClass="sign-in">
-                <ImageView fx:id="brand" fitWidth="178" fitHeight="51"/>
-                <Label fx:id="heading" text="Welcome to Narra" styleClass="title"/>
+            <VBox alignment="CENTER_LEFT" maxWidth="458" maxHeight="-Infinity" spacing="13" styleClass="sign-in">
+                <ComboBox fx:id="companyChoice" maxWidth="Infinity" accessibleText="Company"/>
+                <Label fx:id="heading" text="Sign in" styleClass="title"/>
                 <Label fx:id="explanation" text="Sign in on this laptop." wrapText="true" styleClass="subtle"/>
+                <Label text="Username"/>
                 <TextField fx:id="username" promptText="Username" accessibleText="Username"/>
-                <PasswordField fx:id="password" promptText="Passphrase" accessibleText="Passphrase"/>
+                <Label text="Password"/>
+                <StackPane alignment="CENTER_RIGHT">
+                    <PasswordField fx:id="password" promptText="Password" accessibleText="Password"/>
+                    <TextField fx:id="revealed" accessibleText="Visible password" visible="false" managed="false"/>
+                    <ToggleButton fx:id="eye" accessibleText="Show password" styleClass="icon-button"/>
+                </StackPane>
                 <PasswordField fx:id="token" promptText="One-time setup token" accessibleText="Setup token" visible="false" managed="false"/>
                 <Button fx:id="enter" text="Sign in" maxWidth="Infinity" styleClass="primary, large"/>
                 <Button fx:id="setup" text="Set up first administrator" maxWidth="Infinity"/>
-                <Label text="Laptop pilot   ·   Use fictional records only" styleClass="muted"/>
+                <Label fx:id="access" text="Company access only" maxWidth="Infinity" alignment="CENTER" graphicTextGap="10"/>
             </VBox>
         </StackPane>
     </ScrollPane>

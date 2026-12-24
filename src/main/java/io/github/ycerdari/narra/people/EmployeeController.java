@@ -94,7 +94,9 @@ public final class EmployeeController {
             }
         });
         details.widthProperty().addListener(o -> {
-            visible(skyline, details.getWidth() > 780);
+            skyline.setFitWidth(Math.min(300,details.getWidth()*.32));
+            skyline.setFitHeight(skyline.getFitWidth()/3);
+            visible(skyline, details.getWidth() > 550);
             if (person != null && record.getStyleClass().contains("chosen") && file.isVisible())
                 arrangeFields();
         });
@@ -247,6 +249,8 @@ public final class EmployeeController {
         tab(record);
         content.getChildren().clear();
         file.setVvalue(0);
+        if(!shell.reviewer())section("Personal information","Full name",person.name(),
+            "Date of birth",value(single(Kind.Personal).field(5)),"Civil status",value(person.civilStatus()));
         section("Employment", "Department", person.department(), "Position", role(person),
                 "Status", person.active() ? "Active" : "Inactive");
         if (!person.active()) section("Inactive record", "Date", String.valueOf(person.inactiveDate()), "Reason", person.inactiveReason());
@@ -254,7 +258,7 @@ public final class EmployeeController {
             arrangeFields();
             return;
         }
-        section("Personal and employment details", "Civil status", value(person.civilStatus()),
+        section("Employment details",
                 "Employment type", value(person.type()), "Start date", person.start() == null ? "Missing" : person.start().toString());
         section("Contact details", "Work email", value(person.email()), "Mobile", value(person.mobile()));
         section("Emergency contact", "Name", value(person.contact()), "Relationship",
@@ -292,7 +296,7 @@ public final class EmployeeController {
     private void arrangeFields() {
         for (var node : content.getChildren()) {
             if (!(node instanceof GridPane grid)) continue;
-            int cols = Math.min(details.getWidth() >= 646 ? 3 : 2, grid.getChildren().size());
+            int cols = Math.min(details.getWidth() >= 568 ? 3 : 2, grid.getChildren().size());
             if (grid.getColumnConstraints().size() == cols) continue;
             grid.getColumnConstraints().clear();
             for (int i = 0; i < cols; i++) {
@@ -308,6 +312,7 @@ public final class EmployeeController {
     // Extended 201 file
     private void tab(Button chosen){
         if(chosen!=record || task!=null) shell.message(person.name()+"    /    "+chosen.getText());
+        io.github.ycerdari.narra.shell.Visuals.reveal(content);
         selected(chosen,record,contacts,career,documents,privateTab,history);
         content.getChildren().clear();
         file.setVvalue(0);
@@ -480,10 +485,10 @@ public final class EmployeeController {
         tab(privateTab);
         add(label("Restricted information","h2"));
         for(String title:Kind.Pay.labels) add(label(title+"     ••••••••","body"));
-        add(label("Administrator passphrase required. Access is recorded.","subtle"));
+        add(label("Administrator password required. Access is recorded.","subtle"));
         if(!shell.admin())return;
         var pass=new PasswordField();
-        pass.setPromptText("Administrator passphrase");
+        pass.setPromptText("Administrator password");
         var p=person;
         class Unlock {
             final SaveDialog d=new SaveDialog(shell,privateTab,"Access pay and identifiers","Continue",new VBox(5,pass),this::read);

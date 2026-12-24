@@ -5,7 +5,10 @@ import javax.imageio.ImageIO;
 import java.io.*;
 class Icon {
     public static void main(String[] args) throws Exception {
-        var mark=ImageIO.read(new File(args[0])).getSubimage(214,339,220,222);
+        var source=ImageIO.read(new File(args[0]));
+        var mark=new BufferedImage(264,264,BufferedImage.TYPE_INT_ARGB);
+        for(int y=0;y<171;y++)for(int x=0;x<249;x++)
+            mark.setRGB(x+7,y+46,io.github.ycerdari.narra.Canopy.ink(source.getRGB(79+x,105+y),false,true));
         int[] sizes={16,24,32,48,64,128,256};
         var file=ByteBuffer.allocate(1024*1024).order(ByteOrder.LITTLE_ENDIAN);
         file.putShort((short)0).putShort((short)1).putShort((short)sizes.length);

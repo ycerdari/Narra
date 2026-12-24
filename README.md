@@ -28,7 +28,12 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **feature/security-windows** for the local MariaDB application.
+### Step 21 · Windows presentation
+
+Launch from Narra.cmd or the updated installer. The opening scene uses the original landscape with a short animated meter. The canopy is transparent in the app and Windows package. Settings → Reduce motion disables the launch sequence and the fades used for pages, tabs, task details and dialogs. The password visibility button is off by default. Existing usernames and credentials still work. Use **-Dnarra.nativeTitleBar=true** as a JVM option to opt out of the Windows extended header.
+
+
+Use branch **feature/step-21-visuals** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -42,7 +47,7 @@ This branch contains source and Windows launch scripts. It requires a JDK and Ma
 1. Close Narra. In DBeaver, back up **narra_dev** to a new file outside the project.
    Verify the dump and preserve your Windows profile and pilot.key before proceeding. Keep your pre-upgrade backup.
 2. In IntelliJ choose **Git → Fetch**. Open the branch menu, expand **Remote Branches →
-   origin**, select **feature/security-windows** and choose **Checkout**.
+   origin**, select **feature/step-21-visuals** and choose **Checkout**.
 3. Double-click **Upgrade-Narra.cmd** from this branch. Check the local database and
    Flyway output. Continue only with V1–V6 successful and V7 pending. Choose N on
    unexpected output. The script runs Flyway migrate and validate and launches Narra.
@@ -130,7 +135,7 @@ submit requests and run reports. Reviewers have no attendance access.
 5. For a supervised clock test assign today's shift, select the employee,
    choose **Set PIN** and **Launch kiosk**. Use the ID and private PIN for each
    punch. Check the six-second reset. **Exit kiosk** requires the signed-in
-   administrator's passphrase. This is an application window, not Windows lockdown.
+   administrator's password. This is an application window, not Windows lockdown.
 6. Check **Calendar** and **Review**. Request a correction or overtime.
    Sign in as a different administrator to approve or reject in **Approvals**.
    Verify the original and decision in the audit trail. Review unassigned days
@@ -175,7 +180,7 @@ Officers can read employee documents, so keep restricted documents out of that a
 - Upload a trusted PDF, JPEG or PNG up to 5 MB. Verify Open, page navigation,
   Replace, previous versions and Archive. A due date within 30 days or in the past
   adds a Today reminder. Replacing or archiving the last due document clears it.
-- Use Pay & IDs as administrator. Try a wrong passphrase, then unlock and save
+- Use Pay & IDs as administrator. Try a wrong password, then unlock and save
   fictional values. Verify the panel masks them again. Officers cannot unlock,
   and reviewers should see only the directory and on-screen report preview.
 - In Settings add a department and a position. Newly created positions initially
@@ -187,14 +192,14 @@ Officers can read employee documents, so keep restricted documents out of that a
 
 1. As an administrator, open **Accounts** in the sidebar or **Settings → Manage accounts**.
    Type part of a username and combine role and status filters. **Clear filters** resets the list.
-2. Choose **New account**. Enter a username, a role and two different passphrases.
+2. Choose **New account**. Enter a username, a role and two different passwords.
    Click **Create account**. Verify that the dialog stays open, the confirmation field
    highlights the mismatch and the other entries remain. Correct it and submit once.
    Check that the saved account is selected and that the creation appears under **Recent activity**.
 3. Select another local account, adjust role or sign-in status, then choose **Apply access**
    and review the confirmation. Only administrators can manage other users.
-   **Settings → Change passphrase** changes your own passphrase.
-4. Check both themes. Test the same mismatch in **Change passphrase**, then cancel.
+   **Settings → Change password** changes your own password.
+4. Check both themes. Test the same mismatch in **Change password**, then cancel.
    In People, a missing reason for a status change should keep the dialog open.
 
 Accounts uses a virtualized list with local filtering over the current account snapshot.
@@ -205,7 +210,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/security-windows** and choose **Checkout**. Reload the Maven project.
+   **feature/step-21-visuals** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -217,7 +222,7 @@ the selected account or changes to that account. Settings retains the global act
    The script runs migrate and validate, generates a setup token for that process
    and launches JavaFX. If Flyway reports an error, address it before continuing.
    Do not run clean or edit applied migrations.
-5. In Narra click **Set up first administrator**. Type a username, a new passphrase
+5. In Narra click **Set up first administrator**. Type a username, a new password
    of 15–256 characters and the temporary token shown in the setup window.
    The administrator form works only before any account exists. No default account
    or password is shipped. Do not share the token or a screenshot of that window.
@@ -280,7 +285,7 @@ warning against the installed MariaDB and Flyway versions.
 | HR officer | Ordinary 201 files, tasks and history, directory export and print |
 | HR administrator | Officer actions plus archive/reactivate with reason and date, create departments and positions, manage other accounts, load examples and inspect the last 100 audit events |
 
-All roles can change their own passphrase. A role or account change invalidates
+All roles can change their own password. A role or account change invalidates
 existing sessions at their next database operation. Activity records report export
 authorization separately from whether the operating system completed a file save.
 The local database is the source of truth. Use **Refresh** for other changes.

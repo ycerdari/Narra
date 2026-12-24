@@ -116,3 +116,19 @@
 .dialog-pane .button-bar { -fx-padding: 4 8 10 8; }
 .root:short-window .rail { -fx-spacing: 0; -fx-padding: 4; }
 .root:short-window .nav { -fx-min-height: 56; -fx-pref-height: 56; -fx-graphic-text-gap: 2; -fx-padding: 2 1; }
+
+/* Windows identity and sign-in */
+#header { -fx-padding: 7 20; }
+#company { -fx-font-weight: normal; }
+#heading { -fx-font-size: 38px; -fx-font-weight: bold; }
+.sign-in .text-field, .sign-in .combo-box { -fx-min-height: 45; -fx-font-size: 17px; }
+.sign-in #password, .sign-in #revealed { -fx-padding: 8 48 8 13; }
+.sign-in #eye, .sign-in #eye:selected { -fx-background-color: transparent; -fx-padding: 6 12; }
+.sign-in #enter { -fx-font-size: 19px; -fx-min-height: 54; }
+.sign-in .label { -fx-font-size: 16px; }
+.sign-in #explanation { -fx-font-size: 14px; }
+#access { -fx-padding: 4 0; }
+#detail .h2, #detail .saved-title { -fx-text-fill: -jade; }
+#detail .saved-check { -fx-min-width: 42; -fx-min-height: 42; -fx-background-radius: 22; -fx-background-color: -jade; -fx-text-fill: -on-jade; -fx-font-size: 25; }
+.root:short-window .sign-in { -fx-spacing: 8; -fx-padding: 12 26; }
+.root:short-window #heading { -fx-font-size: 30px; }

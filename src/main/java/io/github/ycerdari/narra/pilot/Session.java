@@ -25,8 +25,8 @@ public interface Session extends AutoCloseable {
     String username();
     Role role();
     Workspace load();
-    Workspace store(Employee person, Entry entry, byte[] attachment, String passphrase);
-    Entry pay(String code,String passphrase);
+    Workspace store(Employee person, Entry entry, byte[] attachment, String password);
+    Entry pay(String code,String password);
     byte[] document(Entry entry);
     Workspace photo(Employee person,byte[] png);
     Workspace organize(boolean department,String original,String name,String unit,boolean enabled);

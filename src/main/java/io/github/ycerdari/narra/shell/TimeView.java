@@ -143,6 +143,7 @@ final class TimeView extends BorderPane {
         page=section;
         if(code.isBlank()&&!shell.data().people().isEmpty())code=shell.data().people().getFirst().code();
         body.getChildren().clear();pane.setVvalue(0);
+        Visuals.reveal(body);
         boolean schedule=List.of("Roster","Shifts").contains(page);
         var nav=row();
         nav.getStyleClass().add("commands");
@@ -487,7 +488,7 @@ final class TimeView extends BorderPane {
             var note=input("Review note","");
             inputs.add(note);box.getChildren().addAll(new Label("Review note"),note);
         }
-        box.getChildren().addAll(new Label("Administrator passphrase"),pass);
+        box.getChildren().addAll(new Label("Administrator password"),pass);
         var session=shell.session();
         var id=code;
         class Secure {

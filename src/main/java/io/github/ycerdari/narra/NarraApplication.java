@@ -13,7 +13,15 @@ import javafx.stage.Stage;
 public final class NarraApplication extends Application {
     @Override
     public void start(Stage stage) throws Exception {
-        start(stage, Pilot::local);
+        io.github.ycerdari.narra.shell.Opening.play(()->{
+            try{start(stage,Pilot::local);}
+            catch(Exception error){
+                error.printStackTrace();
+                new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR,
+                    "Narra could not open. Check the installation and local configuration.").showAndWait();
+                javafx.application.Platform.exit();
+            }
+        });
     }
 
     public void start(Stage stage, Supplier<Pilot> connection) throws Exception {

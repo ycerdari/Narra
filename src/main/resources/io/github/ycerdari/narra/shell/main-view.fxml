@@ -7,12 +7,12 @@
             prefWidth="1280" prefHeight="800" stylesheets="@../styles/base.css">
     <top>
         <HBox fx:id="header" alignment="CENTER_LEFT" spacing="16" styleClass="header">
-            <ImageView fx:id="mark" fitWidth="110" fitHeight="32" accessibleText="Narra"/>
-            <Separator orientation="VERTICAL" maxHeight="23"/>
-            <Label text="Luntian Studio" styleClass="company" minWidth="-Infinity"/>
+            <ImageView fx:id="mark" fitWidth="139" fitHeight="38" preserveRatio="true" accessibleText="Narra"/>
+            <Separator fx:id="companyLine" orientation="VERTICAL" maxHeight="23"/>
+            <Label fx:id="company" text="Luntian Studio" styleClass="company" minWidth="-Infinity"/>
             <Region HBox.hgrow="ALWAYS"/>
             <HBox fx:id="searchBar" alignment="CENTER" spacing="3" minWidth="105">
-                <TextField fx:id="search" promptText="Search Narra by name or ID" prefWidth="320" minWidth="60"
+                <TextField fx:id="search" promptText="Search Narra" prefWidth="320" minWidth="60"
                            accessibleText="Search employees" onAction="#searchPeople"/>
                 <Button fx:id="submitSearch" styleClass="icon-button" accessibleText="Search" onAction="#searchPeople"/>
             </HBox>
@@ -46,7 +46,7 @@
     <bottom>
         <HBox fx:id="status" alignment="CENTER_LEFT" spacing="12" styleClass="status">
             <Region styleClass="dot"/>
-            <Label text="Local MariaDB" styleClass="strong"/>
+            <Label text="Connected" styleClass="strong"/>
             <Separator orientation="VERTICAL" maxHeight="16"/>
             <Label fx:id="message" text="Local workspace"/>
             <Region HBox.hgrow="ALWAYS"/>

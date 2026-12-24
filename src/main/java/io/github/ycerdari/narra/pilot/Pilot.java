@@ -185,7 +185,7 @@ public final class Pilot {
                     """,id);
                 audit(c,id,"Pay access",null,false);
                 c.commit();
-                throw new SecurityException("Check your passphrase or wait five minutes after repeated attempts.");
+                throw new SecurityException("Check your password or wait five minutes after repeated attempts.");
             }
             update(c,"UPDATE users SET failed_attempts=0,blocked_until=NULL WHERE id=?",id);
         }
@@ -400,11 +400,11 @@ public final class Pilot {
                 boolean valid = one(c, "SELECT salt,iterations,password_hash FROM users WHERE id=?",
                         r -> Passwords.matches(current, r.getBytes(1), r.getInt(2), r.getBytes(3)), id);
                 if (!valid || Objects.equals(current, replacement))
-                    throw new IllegalArgumentException("Check the current passphrase and choose a different one.");
+                    throw new IllegalArgumentException("Check the current password and choose a different one.");
                 byte[] salt = Passwords.salt();
                 update(c, "UPDATE users SET salt=?,password_hash=?,iterations=?,revision=revision+1 WHERE id=?",
                         salt, Passwords.create(replacement, salt), Passwords.ROUNDS, id);
-                audit(c, id, "Changed passphrase", null, true);
+                audit(c, id, "Changed password", null, true);
                 return null;
             });
             revision++;

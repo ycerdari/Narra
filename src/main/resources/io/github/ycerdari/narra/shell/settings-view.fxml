@@ -12,11 +12,12 @@
             <ToggleButton fx:id="dark" text="Dark" contentDisplay="TOP" styleClass="choice"/>
             <ToggleButton fx:id="system" text="System" contentDisplay="TOP" styleClass="choice"/>
         </HBox>
+        <CheckBox fx:id="reduce" text="Reduce motion and skip the opening animation"/>
         <CheckBox fx:id="compact" text="Use compact directory and task rows"/>
         <Separator/>
         <Label text="Local account" styleClass="h2"/>
         <HBox spacing="12">
-            <Button fx:id="password" text="Change passphrase" styleClass="outlined"/>
+            <Button fx:id="password" text="Change password" styleClass="outlined"/>
             <Button fx:id="lock" text="Lock workspace" styleClass="outlined"/>
         </HBox>
         <VBox fx:id="administration" spacing="14">

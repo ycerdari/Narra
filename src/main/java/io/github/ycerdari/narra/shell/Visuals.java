@@ -24,27 +24,50 @@ public final class Visuals {
     private static final Image PORTRAITS = asset("portraits");
 
     static Image icon(boolean dark) {
-        return new WritableImage(IDENTITY.getPixelReader(), dark ? 980 : 214, 339, 220, 222);
+        var out=new WritableImage(264,264);
+        var source=IDENTITY.getPixelReader();
+        for(int y=0;y<171;y++)for(int x=0;x<249;x++)
+            out.getPixelWriter().setArgb(x+7,y+46,io.github.ycerdari.narra.Canopy.ink(source.getArgb(79+x,105+y),false,true)&0xff000000 |
+                (dark?0xa6efba:0x005432));
+        return out;
     }
 
-    // Remove the paper around the original lettering so the same mark fits both surfaces.
-    private static final Image LIGHT_MARK = wordmarkImage(74, false);
-    private static final Image DARK_MARK = wordmarkImage(840, true);
-
-    private static Image wordmarkImage(int left, boolean dark) {
-        var mark = new WritableImage(639, 182);
-        var reader = IDENTITY.getPixelReader();
-        var writer = mark.getPixelWriter();
-        for (int y = 0; y < 182; y++) {
-            for (int x = 0; x < 639; x++) {
-                int color = reader.getArgb(x + left, y + 99);
-                int red = (color >> 16) & 255;
-                if (dark ? red > 32 : red < 229) writer.setArgb(x, y, color);
-            }
+    static ImageView splash(boolean dark){
+        var view=new ImageView(IDENTITY);
+        view.setViewport(new Rectangle2D(dark?803:36,608,695,380));
+        return view;
+    }
+    private static final Image LIGHT_MARK=wordmarkImage(false);
+    private static final Image DARK_MARK=wordmarkImage(true);
+    private static Image wordmarkImage(boolean dark){
+        // Center the lettering on the canopy. Both have a common optical center at y=190.
+        var mark=new WritableImage(644,174);
+        var source=IDENTITY.getPixelReader();
+        for(int y=0;y<174;y++)for(int x=0;x<636;x++){
+            boolean tree=x<249;
+            int color=source.getArgb((dark?845:79)+x,y+103);
+            mark.getPixelWriter().setArgb(tree?x:x+8,y,io.github.ycerdari.narra.Canopy.ink(color,dark,tree));
         }
         return mark;
     }
 
+    public static void reveal(Node node){
+        var old=node.getProperties().remove("narra.motion");
+        if(old instanceof javafx.animation.Animation a)a.stop();
+        node.setOpacity(1);
+        node.setTranslateY(0);
+        if(!motion||node.getScene()==null||!node.isVisible())return;
+        var duration=javafx.util.Duration.millis(145);
+        var fade=new javafx.animation.FadeTransition(duration,node);
+        fade.setFromValue(.5);fade.setToValue(1);
+        var slide=new javafx.animation.TranslateTransition(duration,node);
+        slide.setFromY(5);slide.setToY(0);
+        var transition=new javafx.animation.ParallelTransition(fade,slide);
+        node.getProperties().put("narra.motion",transition);
+        transition.setOnFinished(e->node.getProperties().remove("narra.motion"));
+        transition.play();
+    }
+    static boolean motion=true;
     static void wordmark(ImageView view, boolean dark) {
         view.setImage(dark ? DARK_MARK : LIGHT_MARK);
         view.setSmooth(true);
@@ -122,6 +145,8 @@ public final class Visuals {
     }
 
     private static final Map<String, String> SYMBOLS = Map.ofEntries(
+        Map.entry("eye","M1 12 Q12 -4 23 12 Q12 28 1 12 Z M8 12 A4 4 0 1 0 16 12 A4 4 0 1 0 8 12"),
+        Map.entry("shield","M12 2 L22 6 V11 Q22 18 12 23 Q2 18 2 11 V6 Z M7 12 L11 16 L17 9"),
         Map.entry("time","M12 2 A10 10 0 1 0 12.01 2 M12 6 V12 L16 15"),
         Map.entry("schedule","M3 5 H21 V21 H3 Z M3 10 H21 M8 2 V7 M16 2 V7 M7 14 H10 M14 14 H17"),
         Map.entry("accounts","M2 20 Q2 14 9 14 Q14 14 15 17 M13 7 A4 4 0 1 1 5 7 A4 4 0 1 1 13 7 M15 10 L18 13 L23 7"),

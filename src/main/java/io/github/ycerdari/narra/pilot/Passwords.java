@@ -20,7 +20,7 @@ final class Passwords {
 
     static byte[] create(String password, byte[] salt) {
         if (password == null || password.strip().length() < 15 || password.length() > 256)
-            throw new IllegalArgumentException("Use a passphrase of 15 to 256 characters.");
+            throw new IllegalArgumentException("Use a password of 15 to 256 characters.");
         return derive(password, salt, ROUNDS);
     }
 

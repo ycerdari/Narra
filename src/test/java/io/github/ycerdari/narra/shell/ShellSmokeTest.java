@@ -284,7 +284,7 @@ public final class ShellSmokeTest {
         if (dir == null) return;
         // Let virtualized rows and newly shown panes complete their first layout.
         fx(() -> { scene.getRoot().applyCss(); scene.getRoot().layout(); return null; });
-        Thread.sleep(100);
+        Thread.sleep(210);
         fx(() -> {
             var image = scene.snapshot(null);
             int w = (int)image.getWidth(), h = (int)image.getHeight();

@@ -79,6 +79,16 @@ public final class ShellSmokeTest {
             assertTrue(fx(() -> node("#today").isVisible()), fx(() -> ((Label)node("#explanation")).getText()));
             assertEquals(3, fx(() -> ((ListView<?>)node("#today #rows")).getItems().size()));
             pair("today");
+            click("#timeNav");
+            for(var tab:java.util.List.of("Daily","Calendar","Review","Approvals","Periods","Reports","Policies","Admin")){
+                click("#time"+tab);
+                pair("time-"+tab);
+            }
+            click("#schedulesNav");
+            pair("time-Roster");
+            click("#timeShifts");
+            pair("time-Shifts");
+            click("#todayNav");
             click("#openRecord");
             assertEquals("Mara Santos", fx(() -> ((Label)node("#people #name")).getText()));
             pair("people");

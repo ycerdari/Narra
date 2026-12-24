@@ -51,7 +51,7 @@
 .primary .glyph { -fx-stroke: -on-jade; }
 .outlined, .choice { -fx-border-color: derive(-quiet, 16%); }
 .icon-button { -fx-padding: 6 8; }
-.nav { -fx-pref-width: 70; -fx-min-height: 69; -fx-content-display: top; -fx-font-size: 12.5; -fx-padding: 5 2; }
+.nav { -fx-pref-width: 85; -fx-min-height: 69; -fx-content-display: top; -fx-font-size: 12.5; -fx-padding: 5 2; }
 .nav.chosen { -fx-background-color: -pick; -fx-text-fill: -jade; -fx-font-weight: bold;
     -fx-border-color: transparent transparent transparent -jade; -fx-border-width: 0 0 0 3; -fx-padding: 5 3 5 0; }
 .chosen .glyph { -fx-stroke: -jade; }
@@ -115,4 +115,4 @@
 #accountDetail .pad { -fx-padding: 22 26; }
 .dialog-pane .button-bar { -fx-padding: 4 8 10 8; }
 .root:short-window .rail { -fx-spacing: 0; -fx-padding: 4; }
-.root:short-window .nav { -fx-min-height: 52; -fx-pref-height: 52; }
+.root:short-window .nav { -fx-min-height: 56; -fx-pref-height: 56; -fx-graphic-text-gap: 2; -fx-padding: 2 1; }

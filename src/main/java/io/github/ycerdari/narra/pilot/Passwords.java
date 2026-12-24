@@ -29,7 +29,7 @@ final class Passwords {
         return MessageDigest.isEqual(derive(password, salt, rounds), stored);
     }
 
-    private static byte[] derive(String password, byte[] salt, int rounds) {
+    static byte[] derive(String password, byte[] salt, int rounds) {
         char[] chars = password.toCharArray();
         var spec = new PBEKeySpec(chars, salt, rounds, 256);
         Arrays.fill(chars, '\0');

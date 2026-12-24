@@ -23,6 +23,7 @@
             <Button fx:id="examples" text="Load example employees" styleClass="primary"/>
             <Separator/>
             <Button fx:id="manage" text="Manage accounts" styleClass="outlined"/>
+            <Button fx:id="timeRules" text="Attendance policies and administration" styleClass="outlined"/>
             <Separator/>
             <Label text="Departments and positions" styleClass="h2"/>
             <VBox fx:id="organization" spacing="8"/>

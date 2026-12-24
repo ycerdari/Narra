@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 
 /** Read-only data for one signed-in user. Changes always go through the pilot service. */
 public record Workspace(List<Employee> people, List<Event> history, List<String> departments, List<String> positions,
-                        String nextCode, List<Account> accounts, List<String> audit, List<Entry> entries, List<Job> jobs) {
+                        String nextCode, List<Account> accounts, List<String> audit, List<Entry> entries, List<Job> jobs, Attendance attendance) {
     public record Job(String name,String department,boolean enabled) {}
     public enum Role {
         ADMIN("HR administrator"), OFFICER("HR officer"), REVIEWER("Read-only reviewer");
@@ -29,7 +29,7 @@ public record Workspace(List<Employee> people, List<Event> history, List<String>
         audit = List.copyOf(audit);
     }
     public static Workspace empty() {
-        return new Workspace(List.of(), List.of(), List.of(), List.of(), "", List.of(), List.of(), List.of(), List.of());
+        return new Workspace(List.of(), List.of(), List.of(), List.of(), "", List.of(), List.of(), List.of(), List.of(),new Attendance(0,List.of()));
     }
     public static final String ALL = "All departments";
     public enum Issue {

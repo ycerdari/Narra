@@ -8,6 +8,7 @@
         <HBox alignment="CENTER_LEFT" spacing="8" styleClass="commands">
             <Button fx:id="create" text="New employee" styleClass="primary"/>
             <Button fx:id="refresh" text="Refresh" onAction="#refresh"/>
+            <Button fx:id="live" text="Attendance"/>
             <Region HBox.hgrow="ALWAYS"/>
             <ToggleButton fx:id="detailsToggle" text="Details" selected="true"/>
         </HBox>

@@ -134,6 +134,38 @@ public final class Pilot {
         }
 
         public Workspace load() { return run("Open directory", Role.REVIEWER, files::read); }
+        public void snapshot(java.nio.file.Path path,boolean verify){
+            run("Attendance recovery",Role.ADMIN,c->{
+                var book=ledger(c,-1);
+                AttendanceSnapshot.process(path,verify,book.state);
+                book.append(Attendance.event(verify?Attendance.Type.VERIFY:Attendance.Type.BACKUP,"",Attendance.today(),"Revision "+book.state.revision));
+                return null;
+            });
+        }
+        private TimeLedger ledger(Connection c,long revision)throws SQLException{
+            return new TimeLedger(c,id,user,role==Role.ADMIN,revision);
+        }
+        public Attendance attendance(){
+            return run("Read attendance",Role.OFFICER,c->ledger(c,-1).state);
+        }
+        public void post(long expected,List<Attendance.Event> batch){
+            run("Change attendance",Role.OFFICER,c->{
+                Attendance.require(expected>=0&&!batch.isEmpty(),"Select records first.");
+                var book=ledger(c,expected);
+                for(var e:batch) book.change(e);
+                audit(c,id,"Attendance "+batch.getFirst().type(),batch.size()+" events",true);
+                return null;
+            });
+        }
+        public void setPin(String code,String pin){
+            run("Set kiosk PIN",Role.ADMIN,c->{ledger(c,-1).pin(code,pin);return null;});
+        }
+        public String punch(String code,String pin,int index){
+            return run("Kiosk",Role.ADMIN,c->ledger(c,-1).punch(code,pin,index,java.time.LocalDateTime.now(Attendance.MANILA)));
+        }
+        public void exitClock(String pass){
+            run("Exit kiosk",Role.ADMIN,c->{authenticate(c,pass);return null;});
+        }
         private void authenticate(Connection c,String pass) throws SQLException {
             if(pass==null || !one(c,"SELECT salt,iterations,password_hash,COALESCE(blocked_until>CURRENT_TIMESTAMP,0) FROM users WHERE id=?",
                     r->!r.getBoolean(4)&&Passwords.matches(pass,r.getBytes(1),r.getInt(2),r.getBytes(3)),id)){

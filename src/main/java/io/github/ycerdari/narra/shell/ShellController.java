@@ -34,6 +34,14 @@ public final class ShellController {
     private Supplier<Pilot> connection;
     @FXML private Label operator;
     private Stage stage;
+    private final TimeView clock=new TimeView(this);
+    @FXML private Button timeNav, schedulesNav;
+    boolean isDark(){return dark;}
+    void time(String page){
+        if(!reviewer()&&navigate(clock,page.equals("Roster")||page.equals("Shifts")?schedulesNav:timeNav))clock.show(page);
+    }
+    @FXML private void attendance(){time("Daily");}
+    @FXML private void schedules(){time("Roster");}
     private Node current;
     private boolean dark;
     private Theme theme;
@@ -65,6 +73,10 @@ public final class ShellController {
         var shortWindow = javafx.css.PseudoClass.getPseudoClass("short-window");
         frame.heightProperty().addListener(o -> frame.pseudoClassStateChanged(shortWindow, frame.getHeight() < 670));
         installCaption();
+        pages.getChildren().add(clock);
+        clock.setVisible(false);
+        icon(timeNav,"time");
+        icon(schedulesNav,"schedule");
         icon(todayNav, "today");
         icon(peopleNav, "people");
         icon(reportsNav, "reports");
@@ -151,6 +163,7 @@ public final class ShellController {
         if (activeDialog != null) activeDialog.expire();
         if (session != null) session.close();
         session = null;
+        clock.clear();
         current = null;
         data = Workspace.empty();
         peopleController.closeEditor();
@@ -200,6 +213,8 @@ public final class ShellController {
             session = login.session();
             welcomeController.reset("");
             operator.setText(session.username() + "   /   " + session.role());
+            visible(timeNav,!reviewer());
+            visible(schedulesNav,!reviewer());
             visible(todayNav, !reviewer());
             visible(accountsNav, admin());
             replace(login.workspace());
@@ -279,7 +294,7 @@ public final class ShellController {
         peopleController.closeEditor();
         current = next;
         for (var page : pages.getChildren()) page.setVisible(page == next);
-        selected(active, todayNav, peopleNav, reportsNav, accountsNav, settingsNav);
+        selected(active, timeNav,schedulesNav,todayNav, peopleNav, reportsNav, accountsNav, settingsNav);
         message("Local workspace");
         return true;
     }

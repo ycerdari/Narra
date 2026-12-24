@@ -9,6 +9,7 @@
                 <Button fx:id="export" text="Export CSV" styleClass="primary" onAction="#export"/>
                 <Button fx:id="pdf" text="Export PDF" onAction="#pdf"/>
                 <Button fx:id="print" text="Print" onAction="#print"/>
+                <Button fx:id="attendanceReports" text="Attendance"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="refresh" text="Refresh"/>
                 <Button text="Clear filters" onAction="#clear"/>

@@ -73,7 +73,8 @@ final class Directory {
                     """,r -> new Entry(r.getString(1),Entry.Kind.valueOf(r.getString(2)),r.getString(3),r.getInt(4),
                     List.of(r.getString(5).split("\t",-1)),r.getObject(6,LocalDate.class),r.getBoolean(7),r.getString(8))),
                 restricted ? List.of() : query(c,"SELECT p.name,COALESCE(d.name,''),p.enabled FROM positions p LEFT JOIN departments d ON p.department_id=d.id ORDER BY p.name",
-                    r->new Job(r.getString(1),r.getString(2),r.getBoolean(3))));
+                    r->new Job(r.getString(1),r.getString(2),r.getBoolean(3))),
+                restricted?new Attendance(0,List.of()):TimeLedger.read(c,one(c,"SELECT revision FROM attendance_revision WHERE id=1",r->r.getLong(1))));
     }
 
     private String allocate(Connection c) throws SQLException {

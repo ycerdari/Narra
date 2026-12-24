@@ -10,7 +10,7 @@ import static io.github.ycerdari.narra.shell.Visuals.visible;
 public final class SettingsController {
     @FXML private ToggleButton light, dark, system;
     @FXML private CheckBox compact;
-    @FXML private Button examples, lock, password, manage, addOption, refresh;
+    @FXML private Button timeRules, examples, lock, password, manage, addOption, refresh;
     @FXML private VBox administration, organization;
     @FXML private Label feedback;
     @FXML private ComboBox<String> option;
@@ -20,6 +20,7 @@ public final class SettingsController {
 
     void init(ShellController shell) {
         this.shell = shell;
+        timeRules.setOnAction(e->shell.time("Policies"));
         int i = 0;
         for (var button : List.of(light, dark, system)) {
             var mode = ShellController.Theme.values()[i++];

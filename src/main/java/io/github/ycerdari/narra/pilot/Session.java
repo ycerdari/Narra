@@ -14,6 +14,12 @@ public interface Session extends AutoCloseable {
     record DirectoryRow(String code, String name, String department, String status) {}
     enum Output { CSV, PDF, PRINT }
 
+    io.github.ycerdari.narra.domain.Attendance attendance();
+    void post(long revision,List<io.github.ycerdari.narra.domain.Attendance.Event> batch);
+    void setPin(String code,String pin);
+    String punch(String code,String pin,int index);
+    void snapshot(java.nio.file.Path path,boolean verify);
+    void exitClock(String password);
     String username();
     Role role();
     Workspace load();

@@ -22,9 +22,11 @@
         </HBox>
     </top>
     <left>
-        <VBox fx:id="rail" styleClass="rail" prefWidth="80" minWidth="80" spacing="5">
+        <VBox fx:id="rail" styleClass="rail" prefWidth="96" minWidth="96" spacing="5">
             <Button fx:id="todayNav" text="Today" styleClass="nav" onAction="#showToday"/>
             <Button fx:id="peopleNav" text="People" styleClass="nav" onAction="#showPeople"/>
+            <Button fx:id="timeNav" text="Attendance" styleClass="nav" onAction="#attendance"/>
+            <Button fx:id="schedulesNav" text="Schedules" styleClass="nav" onAction="#schedules"/>
             <Button fx:id="reportsNav" text="Reports" styleClass="nav" onAction="#showReports"/>
             <Button fx:id="accountsNav" text="Accounts" visible="false" managed="false" styleClass="nav" onAction="#showAccounts"/>
             <Region VBox.vgrow="ALWAYS"/>

@@ -28,7 +28,7 @@ record DirectoryReport(List<DirectoryRow> rows, boolean department, boolean stat
         return columns(new DirectoryRow("ID", "Employee", "Department", "Status"));
     }
 
-    private static String quote(String value) {
+    static String quote(String value) {
         String safe = value.strip();
         if (!safe.isEmpty() && "=+-@".indexOf(safe.charAt(0)) >= 0) safe = "'" + safe;
         return "\"" + safe.replace("\"", "\"\"") + "\"";
@@ -52,7 +52,7 @@ record DirectoryReport(List<DirectoryRow> rows, boolean department, boolean stat
         }
     }
 
-    private PDFont font(PDDocument doc) throws IOException {
+    static PDFont font(PDDocument doc) throws IOException {
         String windows = System.getenv().getOrDefault("WINDIR", "C:\\Windows");
         for (Path file : List.of(Path.of(windows, "Fonts", "arial.ttf"),
                 Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))) {
@@ -61,7 +61,7 @@ record DirectoryReport(List<DirectoryRow> rows, boolean department, boolean stat
         return new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     }
 
-    private static void text(PDPageContentStream out, PDFont font, float size, float x, float y, String value)
+    static void text(PDPageContentStream out, PDFont font, float size, float x, float y, String value)
             throws IOException {
         out.beginText();
         out.setFont(font, size);
@@ -70,7 +70,7 @@ record DirectoryReport(List<DirectoryRow> rows, boolean department, boolean stat
         out.endText();
     }
 
-    private static List<String> wrap(String value, PDFont font, float width) throws IOException {
+    static List<String> wrap(String value, PDFont font, float width) throws IOException {
         var lines = new ArrayList<String>();
         StringBuilder line = new StringBuilder();
         for (int cp : value.codePoints().toArray()) {

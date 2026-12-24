@@ -1,4 +1,5 @@
 package io.github.ycerdari.narra.pilot;
+import static io.github.ycerdari.narra.domain.Attendance.*;
 import io.github.ycerdari.narra.domain.*;
 
 import io.github.ycerdari.narra.domain.Draft;
@@ -57,7 +58,7 @@ class PilotTest {
             sql.execute("INSERT INTO employees(code,full_name,department_id,position_id,created_by,updated_by) VALUES('VERIFY','Test Person',1,1,1,1)");
             sql.execute("INSERT INTO emergency_contacts VALUES(1,'Test Contact','Sibling','09170000000')");
             sql.execute("INSERT INTO employment_history(employee_id,actor_id,description,effective_date,department_id,position_id) VALUES(1,1,'Imported',CURRENT_DATE,1,1)");
-            assertEquals(1,flyway.migrate().migrationsExecuted);
+            assertEquals(2,flyway.migrate().migrationsExecuted);
             try(var result=sql.executeQuery("SELECT full_name,contact_name,assignment_label FROM employees e JOIN emergency_contacts x ON x.employee_id=e.id JOIN employment_history h ON h.employee_id=e.id WHERE code='VERIFY'")){
                 assertTrue(result.next());
                 assertEquals("Test Person",result.getString(1));
@@ -199,6 +200,7 @@ class PilotTest {
                 assertFalse(archivedFile.tasks().stream().anyMatch(t->t.issue()==Workspace.Issue.EXPIRY));
                 assertArrayEquals(bytes,owner.document(file));
             }
+            verifyAttendance(pilot,owner,editor,reader,pass);
             owner.updateAccount("reader", Role.OFFICER, false);
             assertThrows(Pilot.Expired.class, reader::load);
             assertThrows(IllegalArgumentException.class, () -> pilot.signIn("reader", pass));
@@ -208,6 +210,56 @@ class PilotTest {
             assertEquals(11, pilot.signIn("editor", updated).load().people().size());
             editor.close();
             assertThrows(Pilot.Expired.class, editor::load);
+        }
+    }
+
+    private void verifyAttendance(Pilot currentPilot,Session owner,Session editor,Session reader,String pass)throws Exception{
+        var d=today().minusDays(8);
+        assertThrows(SecurityException.class,reader::attendance);
+        assertThrows(SecurityException.class,()->editor.setPin("0023","123456"));
+        owner.exitClock(pass);
+        owner.setPin("0023","123456");
+        assertThrows(SecurityException.class,()->owner.punch("0023","wrong",0));
+        long start=owner.attendance().revision;
+        owner.post(start,List.of(event(Type.ASSIGN,"0023",today(),"Regular"),event(Type.ASSIGN,"0024",d,"Night")));
+        assertThrows(IllegalArgumentException.class,()->owner.post(start,List.of(event(Type.ASSIGN,"0025",d,"Morning"))));
+        assertTrue(owner.punch("0023","123456",0).contains("Clocked in"));
+        assertThrows(IllegalArgumentException.class,()->owner.punch("0023","123456",0));
+        assertThrows(IllegalArgumentException.class,()->owner.post(owner.attendance().revision,List.of(event(Type.ASSIGN,"0024",d.plusDays(1),"Morning"))));
+        editor.post(editor.attendance().revision,List.of(event(Type.ENTRY,"0024",d,"22:00","02:00","03:00","","Missing out")));
+        owner.post(owner.attendance().revision,List.of(event(Type.CORRECTION,"0024",d,"22:00","02:00","03:00","08:00","Forgot")));
+        var id=owner.attendance().pending.keySet().iterator().next();
+        var decision=event(Type.APPROVE,"0024",d,id.toString(),"");
+        assertThrows(IllegalArgumentException.class,()->owner.post(owner.attendance().revision,List.of(decision)));
+        owner.createAccount("approver",pass,Role.ADMIN);
+        try(var approver=currentPilot.signIn("approver",pass)){
+            approver.post(approver.attendance().revision,List.of(decision));
+            editor.post(editor.attendance().revision,List.of(event(Type.OVERTIME,"0024",d,"Delivery")));
+            id=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.APPROVE,"0024",d,id.toString(),"Reviewed")));
+            assertEquals(60,owner.attendance().day("0024",d).approved());
+            owner.post(owner.attendance().revision,List.of(event(Type.CLOSE,"",d,d.toString())));
+            assertThrows(IllegalArgumentException.class,()->owner.post(owner.attendance().revision,List.of(event(Type.HOLIDAY,"",d,"Closed"))));
+            owner.post(owner.attendance().revision,List.of(event(Type.EXPORT,"",d,"Payroll summary","CSV","Authorized")));
+            var exported=owner.attendance().events.getLast();
+            owner.post(owner.attendance().revision,List.of(event(Type.REOPEN,"",d,"Check shift")));
+            id=owner.attendance().pending.keySet().iterator().next();
+            approver.post(approver.attendance().revision,List.of(event(Type.APPROVE,"",d,id.toString(),"OK")));
+            assertFalse(owner.attendance().locked(d));
+            assertTrue(owner.attendance().superseded(exported));
+            editor.post(editor.attendance().revision,List.of(event(Type.CORRECTION,"0024",d,"22:00","02:00","03:00","08:15","Updated")));
+            id=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.APPROVE,"0024",d,id.toString(),"Reviewed")));
+            editor.post(editor.attendance().revision,List.of(event(Type.OVERTIME,"0024",d,"Late delivery")));
+            id=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.REJECT,"0024",d,id.toString(),"Unconfirmed")));
+            assertEquals(0,owner.attendance().day("0024",d).approved());
+            owner.post(owner.attendance().revision,List.of(event(Type.CLOSE,"",d,d.toString())));
+        }
+        if(System.getenv("NARRA_FILE_KEY")!=null){
+            var path=java.nio.file.Files.createTempDirectory("attendance").resolve("test.narra");
+            owner.snapshot(path,false);owner.snapshot(path,true);
+            java.nio.file.Files.delete(path);java.nio.file.Files.delete(path.getParent());
         }
     }
 }

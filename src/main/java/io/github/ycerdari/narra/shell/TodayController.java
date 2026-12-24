@@ -23,10 +23,11 @@ public final class TodayController {
     @FXML private ScrollPane detailPane;
     @FXML private ToggleButton detailsToggle;
     @FXML private SplitPane split;
-    @FXML private Button pending, recent, create, refresh;
+    @FXML private Button live, pending, recent, create, refresh;
 
     void init(ShellController controller) {
         shell = controller;
+        live.setOnAction(e->shell.time("Review"));
         split.setDividerPositions(.624);
         icon(create, "add");
         icon(refresh, "refresh");
@@ -69,6 +70,9 @@ public final class TodayController {
 
     @FXML void refresh() {
         var tasks = shell.data().tasks();
+        var clock=shell.data().attendance();
+        long working=clock.records.values().stream().filter(p->p.f(3).isBlank()).filter(p->clock.day(p.code(),p.day()).status().equals("Working")).count();
+        live.setText("Attendance   "+working+" working   ·   "+clock.pending.size()+" requests");
         date.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH)));
         pending.setText("Needs review   " + tasks.size());
         selected(changes ? recent : pending, pending, recent);

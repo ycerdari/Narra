@@ -122,6 +122,8 @@ public final class Visuals {
     }
 
     private static final Map<String, String> SYMBOLS = Map.ofEntries(
+        Map.entry("time","M12 2 A10 10 0 1 0 12.01 2 M12 6 V12 L16 15"),
+        Map.entry("schedule","M3 5 H21 V21 H3 Z M3 10 H21 M8 2 V7 M16 2 V7 M7 14 H10 M14 14 H17"),
         Map.entry("accounts","M2 20 Q2 14 9 14 Q14 14 15 17 M13 7 A4 4 0 1 1 5 7 A4 4 0 1 1 13 7 M15 10 L18 13 L23 7"),
         Map.entry("today", "M3 10 L12 2 L21 10 V21 H15 V14 H9 V21 H3 Z"),
         Map.entry("people", "M2 21 V19 Q2 14 9 14 Q16 14 16 19 V21 M13 7 A4 4 0 1 1 5 7 A4 4 0 1 1 13 7 M16 4 Q22 7 16 11 M18 15 Q22 16 22 21"),

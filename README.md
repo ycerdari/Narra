@@ -28,7 +28,7 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **feature/employee-masterfile-expansion** for the local MariaDB application.
+Use branch **feature/attendance-timekeeping** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -37,23 +37,64 @@ Someone with direct database or laptop access can bypass desktop controls.
 Keep the existing EmployAPP database separate. No script should target `hrdb`.
 This branch contains source and Windows launch scripts. It requires a JDK and MariaDB.
 
-### Step 14 on a laptop already running the pilot
+### Step 15 on a laptop already running Step 14
 
 1. Close Narra. In DBeaver, back up **narra_dev** to a new file outside the project.
-   Verify the dump before proceeding. Keep your pre-upgrade backup.
+   Verify the dump and preserve your Windows profile and pilot.key before proceeding. Keep your pre-upgrade backup.
 2. In IntelliJ choose **Git → Fetch**. Open the branch menu, expand **Remote Branches →
-   origin**, select **feature/employee-masterfile-expansion** and choose **Checkout**.
+   origin**, select **feature/attendance-timekeeping** and choose **Checkout**.
 3. Double-click **Upgrade-Narra.cmd** from this branch. Check the local database and
-   Flyway output. Continue only with V1–V4 successful and V5 pending. Choose N on
+   Flyway output. Continue only with V1–V5 successful and V6 pending. Choose N on
    unexpected output. The script runs Flyway migrate and validate and launches Narra.
    Do not run first administrator setup or load the example records again.
 4. Sign in as your existing administrator. Use **Narra.cmd** on later starts.
    A database-wide SELECT/INSERT/UPDATE grant already covers the new tables.
    For table-level access, check SELECT and INSERT on file_entries, SELECT and UPDATE
-   on file_key_check and UPDATE on positions and departments with your administrator.
+   on file_key_check and UPDATE on positions and departments. V6 also needs SELECT
+   and INSERT on attendance_events, SELECT and UPDATE on attendance_revision,
+   and SELECT, INSERT and UPDATE on clock_credentials.
 5. If upgrading fails, stop and inspect Flyway history before retrying. MariaDB DDL
    can commit partially. Restore the verified backup to a separate database for
    recovery checks. Do not run clean, reset the counter or overwrite applied SQL.
+
+### Attendance and timekeeping walkthrough
+
+Use two HR administrator accounts for testing. HR officers can enter/import time,
+submit requests and run reports. Reviewers have no attendance access.
+
+1. Open **Attendance → Policies**. Review the effective date, grace, unpaid
+   break handling, rounding and overtime approval. Import holidays as UTF-8 CSV
+   with Date and Holiday columns (YYYY-MM-DD). Configure your own calendar.
+2. In **Schedules → Shifts**, inspect the templates. In **Roster**, choose a
+   fictional employee and **Assign rotation**. Start on a Monday and try
+   Regular,Regular,Regular,Regular,Regular,Rest,Rest. The cycle repeats from
+   the first date. Check overnight conflicts before assigning a department.
+   Existing assignments retain their original template times.
+3. In **Attendance → Daily** choose a completed work date and **Add entry**.
+   Try 08:00, 12:00, 13:00 and 17:00 for eight hours. Overnight work belongs
+   to the shift start date. Use Manila local times. The pilot supports one
+   shift and one break per employee per work date.
+4. For CSV input choose **Import CSV**, map the columns and validate. Download
+   errors before importing valid days. Use one row per punch, for example
+   `0023,2026-12-21 08:00,IN` under `ID,Timestamp,Punch`. Preserve leading
+   zeros. Use IN, BREAK_OUT, BREAK_IN and OUT. Keep each field on one line.
+5. For a supervised clock test assign today's shift, select the employee,
+   choose **Set PIN** and **Launch kiosk**. Use the ID and private PIN for each
+   punch. Check the six-second reset. **Exit kiosk** requires the signed-in
+   administrator's passphrase. This is an application window, not Windows lockdown.
+6. Check **Calendar** and **Review**. Request a correction or overtime.
+   Sign in as a different administrator to approve or reject in **Approvals**.
+   Verify the original and decision in the audit trail. Review unassigned days
+   and absences manually before closing. Resolve incomplete records first.
+7. In **Periods** preview and close the range. In **Reports** check the DTR,
+   CSV, PDF and Windows printing. Payroll summary export requires the exact
+   locked range. It provides time totals only. A second administrator must
+   approve reopening. Replace distributed files manually after re-closing.
+8. In **Admin** create and verify an encrypted attendance snapshot. Verification
+   replays event history without changing employee records. The snapshot excludes
+   PIN credentials and cannot replace a complete database and key backup.
+   Test full recovery by restoring a dump separately and comparing employee,
+   attendance event and revision counts. Keep the live pilot untouched.
 
 ### File protection on Windows
 
@@ -115,7 +156,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/employee-masterfile-expansion** and choose **Checkout**. Reload the Maven project.
+   **feature/attendance-timekeeping** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -123,7 +164,7 @@ the selected account or changes to that account. Settings retains the global act
    the scripts in a terminal where the variables are defined. Keep passwords outside Git.
 4. In the project folder, double-click [Setup-Narra.cmd](Setup-Narra.cmd).
    Review Flyway's target and history. For a Step 10 database expect V1 to be
-   applied and V2–V5 pending. Continue only if the local target and versions match.
+   applied and V2–V6 pending. Continue only if the local target and versions match.
    The script runs migrate and validate, generates a setup token for that process
    and launches JavaFX. If Flyway reports an error, address it before continuing.
    Do not run clean or edit applied migrations.
@@ -231,7 +272,7 @@ fields at runtime. The Scene Builder canvas shows only the layout.
 
 ### Scope after the pilot
 
-Production security review, portable key recovery, shared services, time and leave, payroll calculations,
+Production security review, portable key recovery, shared services, leave, payroll calculations,
 payslips, and a packaged Windows installer remain future work.
 
 ## Technology Stack
@@ -283,7 +324,7 @@ removal leaves the contact and employee revision unchanged.
 
 Add `"-Dnarra.largeDirectory=true"` to the UI test command to populate 998 extra synthetic accounts in the test database and check the directory at 1,000 accounts.
 
-The suite migrates a populated V4 fixture to V5, validates a repeat migration and tests authorization, simultaneous hires, a simulated
+The suite migrates a populated V4 fixture through V6, validates a repeat migration and tests authorization, simultaneous hires, a simulated
 write interruption, stale versions, archive/reactivation and persistence across
 sessions. The optional JavaFX walkthrough exercises sign-in, contact editing,
 unsaved changes, both themes, report filtering, locking and reviewer restrictions.

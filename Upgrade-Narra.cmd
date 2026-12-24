@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Narra laptop pilot - Step 15 attendance upgrade
+echo Narra laptop pilot - Steps 16-20 upgrade
 echo Use fictional data. This setup is for the local narra_dev database only.
 if not defined NARRA_DB_USER goto missing
 if not defined NARRA_DB_PASSWORD goto missing
@@ -19,10 +19,10 @@ set "FLYWAY_BASELINE_ON_MIGRATE=false"
 call flyway info
 if errorlevel 1 goto failed
 echo Check the target and the pending migrations above. Back up narra_dev before continuing.
-choice /C YN /N /M "Existing pilot only. Expect V1-V5 applied, V6 pending. Backup confirmed and apply V6? [Y/N] "
+choice /C YN /N /M "Existing pilot only. Expect V1-V6 applied, V7 pending. Backup confirmed and apply V7? [Y/N] "
 if errorlevel 2 exit /b 0
 if not errorlevel 1 exit /b 1
-call flyway -target=6 migrate
+call flyway -target=7 migrate
 if errorlevel 1 goto failed
 call flyway validate
 if errorlevel 1 goto failed

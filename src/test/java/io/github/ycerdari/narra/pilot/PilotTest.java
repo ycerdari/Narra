@@ -1,4 +1,5 @@
 package io.github.ycerdari.narra.pilot;
+import static io.github.ycerdari.narra.domain.Payroll.Action.*;
 import static io.github.ycerdari.narra.domain.Attendance.*;
 import io.github.ycerdari.narra.domain.*;
 
@@ -58,7 +59,7 @@ class PilotTest {
             sql.execute("INSERT INTO employees(code,full_name,department_id,position_id,created_by,updated_by) VALUES('VERIFY','Test Person',1,1,1,1)");
             sql.execute("INSERT INTO emergency_contacts VALUES(1,'Test Contact','Sibling','09170000000')");
             sql.execute("INSERT INTO employment_history(employee_id,actor_id,description,effective_date,department_id,position_id) VALUES(1,1,'Imported',CURRENT_DATE,1,1)");
-            assertEquals(2,flyway.migrate().migrationsExecuted);
+            assertEquals(3,flyway.migrate().migrationsExecuted);
             try(var result=sql.executeQuery("SELECT full_name,contact_name,assignment_label FROM employees e JOIN emergency_contacts x ON x.employee_id=e.id JOIN employment_history h ON h.employee_id=e.id WHERE code='VERIFY'")){
                 assertTrue(result.next());
                 assertEquals("Test Person",result.getString(1));
@@ -254,6 +255,36 @@ class PilotTest {
             id=owner.attendance().pending.keySet().iterator().next();
             owner.post(owner.attendance().revision,List.of(event(Type.REJECT,"0024",d,id.toString(),"Unconfirmed")));
             assertEquals(0,owner.attendance().day("0024",d).approved());
+            var l=d.minusDays(2);
+            owner.post(owner.attendance().revision,List.of(event(Type.ASSIGN,"0025",l,"Regular"),
+                event(Type.CREDIT,"0025",l,"Vacation","1","Annual")));
+            var request=event(Type.LEAVE,"0025",l,"Vacation","Travel");
+            editor.post(editor.attendance().revision,List.of(request));
+            assertThrows(IllegalArgumentException.class,()->editor.post(editor.attendance().revision,List.of(request)));
+            var ref=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.APPROVE,"0025",l,""+ref,"OK")));
+            assertEquals(0,owner.attendance().balance("0025",l.getYear(),"Vacation"));
+            assertEquals("Vacation leave",owner.attendance().day("0025",l).status());
+            assertThrows(IllegalArgumentException.class,()->editor.post(editor.attendance().revision,List.of(event(Type.ENTRY,"0025",l,"08:00","","","17:00","Test"))));
+            editor.post(editor.attendance().revision,List.of(event(Type.CANCEL_LEAVE,"0025",l,"Vacation","Changed")));
+            ref=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.APPROVE,"0025",l,""+ref,"OK")));
+            assertEquals(1,owner.attendance().balance("0025",l.getYear(),"Vacation"));
+            editor.post(editor.attendance().revision,List.of(request));
+            ref=owner.attendance().pending.keySet().iterator().next();
+            owner.post(owner.attendance().revision,List.of(event(Type.APPROVE,"0025",l,""+ref,"OK"),event(Type.CLOSE,"",l,l.toString())));
+            long closing=owner.attendance().closed.get(l).id();
+            var fields=List.of("160","1.25","100","20","10","30","40","0");
+            assertThrows(SecurityException.class,()->editor.payroll(PREPARE,closing,"0025",0,fields,pass));
+            if(System.getenv("NARRA_FILE_KEY")!=null){
+                var draft=owner.payroll(PREPARE,closing,"0025",0,fields,pass);
+                assertEquals("1728.39",draft.values().getLast());
+                assertThrows(IllegalArgumentException.class,()->owner.payroll(APPROVE,closing,"0025",draft.id(),List.of("OK"),pass));
+                assertThrows(IllegalArgumentException.class,()->owner.payroll(EXPORT,closing,"0025",draft.id(),List.of(),pass));
+                assertEquals("Approved",approver.payroll(APPROVE,closing,"0025",draft.id(),List.of("OK"),pass).status());
+                assertEquals(draft.values(),owner.payroll(EXPORT,closing,"0025",draft.id(),List.of(),pass).values());
+                assertThrows(IllegalArgumentException.class,()->owner.payroll(PREPARE,closing,"0025",0,fields,pass));
+            }
             owner.post(owner.attendance().revision,List.of(event(Type.CLOSE,"",d,d.toString())));
         }
         if(System.getenv("NARRA_FILE_KEY")!=null){

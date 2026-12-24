@@ -80,7 +80,7 @@ public final class ShellSmokeTest {
             assertEquals(3, fx(() -> ((ListView<?>)node("#today #rows")).getItems().size()));
             pair("today");
             click("#timeNav");
-            for(var tab:java.util.List.of("Daily","Calendar","Review","Approvals","Periods","Reports","Policies","Admin")){
+            for(var tab:java.util.List.of("Daily","Calendar","Leave","Review","Approvals","Periods","Reports","Analytics","Payroll","Policies","Admin")){
                 click("#time"+tab);
                 pair("time-"+tab);
             }

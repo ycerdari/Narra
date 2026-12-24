@@ -146,8 +146,8 @@ final class TimeView extends BorderPane {
         boolean schedule=List.of("Roster","Shifts").contains(page);
         var nav=row();
         nav.getStyleClass().add("commands");
-        var tabs=new ArrayList<>(schedule?line("Roster","Shifts"):line("Daily","Calendar","Review","Approvals","Periods","Reports"));
-        if(shell.admin()&&!schedule)tabs.addAll(line("Policies","Admin"));
+        var tabs=new ArrayList<>(schedule?line("Roster","Shifts"):line("Daily","Calendar","Leave","Review","Approvals","Periods","Reports","Analytics"));
+        if(shell.admin()&&!schedule)tabs.addAll(line("Payroll","Policies","Admin"));
         for(String title:tabs){
             var b=button(title,"pivot",()->show(title));
             b.setId("time"+title);
@@ -158,6 +158,7 @@ final class TimeView extends BorderPane {
         notice.setText("Asia/Manila    ·    "+data.revision+" recorded events");
         if(code.isEmpty()){add(label("Add an employee in People to begin.","h2"));return;}
         switch(page){
+            case "Leave" -> leave();
             case "Daily" -> daily();
             case "Calendar" -> calendar();
             case "Review" -> review();
@@ -167,8 +168,60 @@ final class TimeView extends BorderPane {
             case "Policies" -> policies();
             case "Periods" -> periods();
             case "Reports" -> reports();
+            case "Analytics" -> analytics();
+            case "Payroll" -> {if(shell.admin())payroll();}
             case "Admin" -> admin();
         }
+    }
+    private void leave(){
+        add(row(label("Leave management","title"),employee(),date(date,d->date=d)),
+            label("Annual balances  ·  "+date.getYear()+"    /    "+name(code),"h2"));
+        var balances=table(line("Category","Remaining days","Pending","Available"));
+        balances.setPrefHeight(195);
+        for(String kind:LEAVE_TYPES){
+            int days=data.balance(code,date.getYear(),kind);
+            long held=data.pending.values().stream().filter(q->q.type()==Type.LEAVE&&q.code().equals(code)
+                &&q.day().getYear()==date.getYear()&&q.f(0).equals(kind)).count();
+            boolean paid=!kind.equals("Unpaid");
+            balances.getItems().add(line(kind,paid?""+days:"—",""+held,paid?""+(days-held):"—"));
+        }
+        var buttons=row(primary("Request leave",()->leaveForm(Type.LEAVE)),action("Request cancellation",()->leaveForm(Type.CANCEL_LEAVE)),
+            action("Approvals",()->show("Approvals")));
+        if(shell.admin())buttons.getChildren().add(action("Grant credits",()->leaveForm(Type.CREDIT)));
+        var days=table(line("Work date","Category","Status","Requested by"));
+        data.leave.values().stream().filter(e->e.code().equals(code)).sorted(Comparator.comparing(Event::day)).forEach(e->
+            days.getItems().add(line(e.day().toString(),e.f(0),"Approved",e.actor())));
+        for(var q:data.pending.values())if(q.code().equals(code)&&(q.type()==Type.LEAVE||q.type()==Type.CANCEL_LEAVE))
+            days.getItems().add(line(q.day().toString(),q.f(0),q.type()==Type.LEAVE?"Pending":"Cancellation pending",q.actor()));
+        add(balances,buttons,label("Select the date above to request or cancel full workdays. Review decisions in Approvals.","subtle"),days);
+    }
+    private void leaveForm(Type type){
+        var kind=choice(LEAVE_TYPES,"Vacation");
+        var reason=input("No medical details","");
+        var end=new DatePicker(date);
+        var count=input("Days","1");
+        var controls=fields("Category",kind);
+        if(type==Type.CREDIT)controls.put("Days credited for "+date.getYear(),count);
+        if(type==Type.LEAVE)controls.put("Through (assigned workdays only)",end);
+        if(type==Type.CANCEL_LEAVE)controls.clear();
+        controls.put("Reason",reason);
+        form(name(code)+"  ·  "+date,"Submit",controls,()->{
+            String note=reason.getText().strip();
+            if(type==Type.CREDIT)return List.of(event(type,code,date,kind.getValue(),count.getText(),note));
+            if(type==Type.CANCEL_LEAVE){
+                var existing=data.leave.get(code+"/"+date);
+                require(existing!=null,"Select an approved leave date first.");
+                return List.of(event(type,code,date,existing.f(0),note));
+            }
+            require(end.getValue()!=null&&!end.getValue().isBefore(date)&&end.getValue().isBefore(date.plusDays(366)),"Choose 1–366 days.");
+            var batch=new ArrayList<Event>();
+            for(var d=date;!d.isAfter(end.getValue());d=d.plusDays(1)){
+                if(data.holidays.containsKey(d))continue;
+                require(data.assignments.containsKey(code+"/"+d),"Assign a shift or rest day for "+d);
+                if(data.shift(code,d)!=null)batch.add(event(type,code,d,kind.getValue(),note));
+            }
+            return batch;
+        });
     }
     private void daily(){
         var commands=row(primary("Add entry",()->entry(false)),action("Import CSV",()->importFile(false)));
@@ -258,7 +311,7 @@ final class TimeView extends BorderPane {
             var id=k.substring(0,k.lastIndexOf('/'));var r=data.day(id,d);
             long pending=data.denied(k)?0:r.extra()-r.approved();
             if(!d.equals(date)&&!r.incomplete()&&pending==0)return;
-            if(!List.of("Present","Rest","Holiday","Scheduled","Overtime").contains(r.status())||pending>0)
+            if(!r.status().endsWith(" leave")&&!List.of("Present","Rest","Holiday","Scheduled","Overtime").contains(r.status())||pending>0)
                 t.getItems().add(line(id,name(id),d.toString(),r.status(),r.late()+"m",pending+"m"));
         });
         var open=action("Open time record",()->{
@@ -275,6 +328,7 @@ final class TimeView extends BorderPane {
                 label("Submitted by "+q.actor()+"   /   "+q.at()+"   ·   "+q.fields().getLast(),"body"));
             if(q.type()==Type.CORRECTION) add(label("Before    "+String.join(" / ",data.punches(q.code(),q.day()))+
                 "\nProposed    "+String.join(" / ",q.fields().subList(0,4)),"strong"));
+            if(q.type()==Type.LEAVE||q.type()==Type.CANCEL_LEAVE)add(label(q.f(0)+" · 1 day","strong"));
             if(q.type()==Type.OVERTIME)add(label(duration(data.day(q.code(),q.day()).extra())+" overtime","strong"));
             if(shell.admin()&&!shell.session().username().equals(q.actor())){
                 var note=input("Review note","");
@@ -405,6 +459,104 @@ final class TimeView extends BorderPane {
         }
         add(label("Reopening supersedes earlier payroll exports. Reconcile any distributed copies.","subtle"));audit();
     }
+        private void payroll(){
+        add(row(label("Payroll & payslips","title"),employee()));
+        var periods=data.closed.values().stream().sorted(Comparator.comparing(Event::day).reversed()).toList();
+        if(periods.isEmpty()){
+            add(label("Close a reviewed attendance period to prepare payroll.","body"),action("Review periods",()->show("Periods")));
+            return;
+        }
+        var period=periods.stream().filter(p->p.day().equals(from)).findFirst().orElse(periods.getFirst());
+        var pick=choice(periods.stream().map(p->p.day()+" – "+p.end()).toList(),period.day()+" – "+period.end());
+        pick.setOnAction(e->{from=periods.get(pick.getSelectionModel().getSelectedIndex()).day();show(page);});
+        add(row(pick,primary("Prepare draft",()->payAction(Payroll.Action.PREPARE,period,null)),
+            action("Open payslip",()->payAction(Payroll.Action.VIEW,period,null))),
+            label("Pilot  ·  PHP  ·  Monthly salary ÷ monthly hours × eligible hours. Enter verified deductions manually.","subtle"));
+    }
+    private void payAction(Payroll.Action type,Event period,Payroll.Slip previous){
+        var pass=new PasswordField();
+        var box=new VBox(6);
+        var inputs=new ArrayList<TextField>();
+        if(type==Payroll.Action.PREPARE){
+            for(String title:Payroll.INPUTS){
+                var field=input(title,inputs.size()<2?"":"0");
+                inputs.add(field);box.getChildren().addAll(new Label(title),field);
+            }
+        }
+        if(type==Payroll.Action.APPROVE||type==Payroll.Action.REJECT){
+            var note=input("Review note","");
+            inputs.add(note);box.getChildren().addAll(new Label("Review note"),note);
+        }
+        box.getChildren().addAll(new Label("Administrator passphrase"),pass);
+        var session=shell.session();
+        var id=code;
+        class Secure {
+            final SaveDialog dialog=new SaveDialog(shell,refresh,type+"  ·  "+name(id)+"  ·  "+period.day(),"Continue",box,this::save);
+            void save(){
+                var fields=inputs.stream().map(TextField::getText).map(String::strip).toList();
+                var secret=pass.getText();pass.clear();dialog.busy();
+                shell.work(()->session.payroll(type,period.id(),id,previous==null?0:previous.id(),fields,secret),slip->{
+                    dialog.finish();
+                    displaySlip(period,slip);
+                    if(type==Payroll.Action.EXPORT){
+                        var file=destination("Payslip-"+id+"-"+period.day()+"-"+slip.id()+".pdf");
+                        if(file!=null){
+                            var doc=payslip(slip);
+                            shell.work(()->{doc.write(file.toPath(),"PDF");return "Saved payslip.";},shell::success,shell::failure);
+                        }
+                    }
+                },msg->dialog.error(pass,msg));
+            }
+        }
+        var d=new Secure().dialog;d.protect(shell,inputs);d.show();
+    }
+    private TimeReport payslip(Payroll.Slip slip){
+        var rows=new ArrayList<List<String>>();
+        for(int i=0;i<Payroll.LABELS.size();i++)rows.add(line(Payroll.LABELS.get(i),slip.values().get(i)));
+        rows.add(line("Prepared by",slip.maker()));
+        rows.add(line("Reviewed by",slip.reviewer()));
+        return new TimeReport("Pilot payslip #"+slip.id()+"   /   "+slip.status(),line("Item","Value"),rows);
+    }
+    private void displaySlip(Event period,Payroll.Slip slip){
+        var doc=payslip(slip);
+        body.getChildren().clear();
+        var bar=row(action("Hide payslip",()->show("Payroll")));
+        if(slip.status().equals("Draft")&&!shell.session().username().equals(slip.maker()))
+            bar.getChildren().addAll(primary("Approve",()->payAction(Payroll.Action.APPROVE,period,slip)),action("Reject",()->payAction(Payroll.Action.REJECT,period,slip)));
+        if(slip.status().equals("Approved"))bar.getChildren().add(primary("Export PDF",()->payAction(Payroll.Action.EXPORT,period,slip)));
+        var details=table(doc.headings());details.getItems().setAll(doc.rows());
+        add(label(doc.title(),"title"),label(slip.values().getFirst()+"    ·    Net PHP "+slip.values().getLast(),"h2"),
+            bar,label(slip.note(),"subtle"),details);
+    }
+    private void analytics(){
+        add(row(label("Workforce analytics","title"),units()),row(date(from,d->from=d),date(until,d->until=d)));
+        if(until.isBefore(from)||!until.isBefore(from.plusDays(366))){add(new Label("Select 1–366 days."));return;}
+        var rows=new ArrayList<List<String>>();
+        var titles=line("Department","Active","Present","Absent","Leave","Late","Missing","Approved OT");
+        var totals=new TreeMap<String,long[]>();
+        long all=0,present=0;
+        for(var p:employeesForReport()){
+            var a=totals.computeIfAbsent(p.department(),k->new long[7]);
+            if(p.active())a[0]++;
+            for(var d=from;!d.isAfter(until);d=d.plusDays(1)){
+                if(data.shift(p.code(),d)==null||d.isAfter(today()))continue;
+                var r=data.day(p.code(),d);
+                if(r.status().equals("Scheduled"))continue;
+                if(r.status().equals("Absent")){a[2]++;all++;}
+                else if(r.status().endsWith(" leave"))a[3]++;
+                else if(r.incomplete())a[5]++;
+                else if(!r.status().equals("Holiday")){a[1]++;present++;all++;}
+                if(r.late()>0)a[4]++;
+                a[6]+=r.approved();
+            }
+        }
+        totals.forEach((team,a)->rows.add(line(team,""+a[0],""+a[1],""+a[2],""+a[3],""+a[4],""+a[5],duration(a[6]))));
+        var grid=table(titles);grid.getItems().setAll(rows);
+        var bar=row();
+        for(String format:line("CSV","PDF","Print"))bar.getChildren().add(action(format,()->output(format,titles,List.copyOf(grid.getItems()))));
+        add(label(all==0?"No completed attendance outcomes":String.format(Locale.ENGLISH,"%.1f%% attendance   ·   %d present   /   %d present or absent",100.0*present/all,present,all),"h2"),
+            label("Current teams and active headcount. Other counts are scheduled employee-days. Open shifts and missing punches are excluded from the rate.","subtle"),bar,grid);
+    }
     private void reports(){
         var kinds=choice(line("Individual DTR","Daily attendance","Monthly summary","Late and undertime","Absences","Overtime","Missing punches","Shift assignments","Payroll summary"),report);
         kinds.setOnAction(e->{report=kinds.getValue();show(page);});
@@ -454,10 +606,11 @@ final class TimeView extends BorderPane {
         return shell.data().people().stream().filter(p->department.equals(Workspace.ALL)||department.equals(p.department())).toList();
     }
     private void output(String format,List<String> headers,List<List<String>> rows){
-        var file=format.equals("Print")?null:destination(report+"-"+from+"."+format.toLowerCase());
+        String title=page.equals("Analytics")?"Workforce analytics":report;
+        var file=format.equals("Print")?null:destination(title+"-"+from+"."+format.toLowerCase());
         if(file==null&&!format.equals("Print"))return;
         var s=shell.session();var rev=data.revision;
-        var doc=new TimeReport(report+"   "+from+" to "+until+"   rev "+rev,headers,rows);
+        var doc=new TimeReport(title+"   "+from+" to "+until+"   rev "+rev,headers,rows);
         shell.work(()->{
             s.post(rev,List.of(event(Type.EXPORT,"",from,doc.title(),format,"Authorized")));
             if(file!=null)doc.write(file.toPath(),format);

@@ -8,7 +8,7 @@ import static java.time.temporal.ChronoUnit.MINUTES;
 public final class Attendance {
     public static final ZoneId MANILA=ZoneId.of("Asia/Manila");
     public static LocalDate today(){return LocalDate.now(MANILA);}
-    public enum Type { SHIFT, ASSIGN, POLICY, HOLIDAY, ENTRY, IMPORT, PUNCH, CORRECTION, OVERTIME,
+    public enum Type { CREDIT, LEAVE, CANCEL_LEAVE, SHIFT, ASSIGN, POLICY, HOLIDAY, ENTRY, IMPORT, PUNCH, CORRECTION, OVERTIME,
         APPROVE, REJECT, CLOSE, REOPEN, EXPORT, PIN, BACKUP, VERIFY }
     public record Event(long id,Type type,String code,LocalDate day,List<String> fields,String actor,String at){
         public Event {fields=List.copyOf(fields);}
@@ -104,6 +104,18 @@ public final class Attendance {
         policies.put(LocalDate.MIN,new Policy(0,480,false,true,1));
         events.forEach(this::apply);
     }
+    public static final List<String> LEAVE_TYPES=List.of("Vacation","Sick","Personal","Unpaid");
+    public final Map<String,Event> leave=new HashMap<>();
+    private final Map<String,Integer> credits=new HashMap<>();
+    public int balance(String code,int year,String kind){
+        return credits.getOrDefault(code+"/"+year+"/"+kind,0);
+    }
+    private void adjust(Event e,int days){
+        if(!e.f(0).equals("Unpaid"))credits.merge(e.code+"/"+e.day.getYear()+"/"+e.f(0),days,Integer::sum);
+    }
+    public boolean leavePending(String key){
+        return pending.values().stream().anyMatch(q->q.type==Type.LEAVE&&q.key().equals(key));
+    }
     public void apply(Event e){
         switch(e.type){
             case SHIFT -> shifts.put(e.f(0),new Shift(e.f(0),time(e.f(1)),time(e.f(2)),number(e.f(3)),Boolean.parseBoolean(e.f(4))));
@@ -111,7 +123,8 @@ public final class Attendance {
             case ASSIGN -> {assignments.put(e.key(),e);roster.put(e.key(),shifts.get(e.f(0)));}
             case HOLIDAY -> holidays.put(e.day,e.f(0));
             case ENTRY,IMPORT,PUNCH -> {records.put(e.key(),e);approved.remove(e.key());denied.remove(e.key());}
-            case CORRECTION,OVERTIME,REOPEN -> pending.put(e.id,e);
+            case CREDIT -> adjust(e,number(e.f(1)));
+            case LEAVE,CANCEL_LEAVE,CORRECTION,OVERTIME,REOPEN -> pending.put(e.id,e);
             case REJECT -> {
                 var request=pending.remove(Long.valueOf(e.f(0)));
                 if(request.type==Type.OVERTIME)denied.add(request.key());
@@ -119,6 +132,8 @@ public final class Attendance {
             case APPROVE -> {
                 Event request=pending.remove(Long.valueOf(e.f(0)));
                 switch(request.type){
+                    case LEAVE -> {leave.put(request.key(),request);adjust(request,-1);}
+                    case CANCEL_LEAVE -> adjust(leave.remove(request.key()),1);
                     case CORRECTION -> {records.put(request.key(),request);approved.remove(request.key());denied.remove(request.key());}
                     case OVERTIME -> {approved.add(request.key());denied.remove(request.key());}
                     case REOPEN -> {closed.remove(request.day);reopened.put(request.day,e.id);}
@@ -141,7 +156,7 @@ public final class Attendance {
         var key=code+"/"+d;
         Shift shift=roster.get(key);
         if(!records.containsKey(key)){
-            String status=holidays.containsKey(d)?"Holiday":shift==null?(assignments.containsKey(key)?"Rest":"Unassigned"):
+            String status=leave.containsKey(key)?leave.get(key).f(0)+" leave":holidays.containsKey(d)?"Holiday":shift==null?(assignments.containsKey(key)?"Rest":"Unassigned"):
                 shift.finish(d).isBefore(LocalDateTime.now(MANILA))?"Absent":"Scheduled";
             return new Result(status,0,0,0,0,0,0,0);
         }

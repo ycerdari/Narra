@@ -43,21 +43,39 @@ final class TimeLedger {
         LocalDate day=e.day();
         var type=e.type();
         var shift=state.shift(code,day);
-        if(!admin&&!Set.of(Type.ENTRY,Type.IMPORT,Type.CORRECTION,Type.OVERTIME,Type.EXPORT).contains(type))
+        if(!admin&&!Set.of(Type.LEAVE,Type.CANCEL_LEAVE,Type.ENTRY,Type.IMPORT,Type.CORRECTION,Type.OVERTIME,Type.EXPORT).contains(type))
             throw new SecurityException("Administrator access required.");
-        if(Set.of(Type.ASSIGN,Type.ENTRY,Type.IMPORT,Type.CORRECTION,Type.OVERTIME).contains(type)){
+        if(Set.of(Type.LEAVE,Type.CANCEL_LEAVE,Type.ASSIGN,Type.ENTRY,Type.IMPORT,Type.CORRECTION,Type.OVERTIME).contains(type)){
             require(employees.contains(code),"Choose an active employee.");
             require(!state.locked(day),"Period locked. Request reopening first.");
         }
         switch(type){
+            case CREDIT -> {
+                require(employees.contains(code)&&LEAVE_TYPES.contains(e.f(0))&&!e.f(0).equals("Unpaid")
+                    &&number(e.f(1))>0&&number(e.f(1))<=366&&!e.f(2).isBlank(),"Choose an employee, paid category, 1–366 days and a reason.");
+                require(state.balance(code,day.getYear(),e.f(0))+number(e.f(1))<=366,"Annual balance exceeds 366 days.");
+            }
+            case LEAVE,CANCEL_LEAVE -> {
+                checkPending(e);
+                require(!e.f(1).isBlank(),"Give a short reason without medical details.");
+                if(type==Type.LEAVE) {
+                    require(shift!=null&&!state.holidays.containsKey(day)&&!state.records.containsKey(e.key())&&!state.leave.containsKey(e.key())
+                        &&LEAVE_TYPES.contains(e.f(0)),"Choose an assigned workday without punches, holiday or leave.");
+                    long reserved=state.pending.values().stream().filter(q->q.type()==Type.LEAVE&&q.code().equals(code)
+                        &&q.day().getYear()==day.getYear()&&q.f(0).equals(e.f(0))).count();
+                    require(e.f(0).equals("Unpaid")||state.balance(code,day.getYear(),e.f(0))>reserved,"Insufficient available leave credits.");
+                } else require(state.leave.containsKey(e.key()),"No approved leave to cancel.");
+            }
             case PIN,PUNCH -> throw new SecurityException("Use the kiosk controls.");
             case SHIFT -> require(!e.f(0).isBlank(),"Enter a name.");
             case POLICY -> {
                 require(state.closed.values().stream().noneMatch(p->!p.end().isBefore(day)),"Policy would affect a locked period.");
                 require(state.records.values().stream().noneMatch(p->!p.day().isBefore(day)),"Set a policy date after recorded work.");
             }
-            case HOLIDAY -> require(!state.locked(day)&&!e.f(0).isBlank(),"Check holiday name and period.");
+            case HOLIDAY -> require(state.leave.values().stream().noneMatch(l->l.day().equals(day))
+                &&state.pending.values().stream().noneMatch(l->l.type()==Type.LEAVE&&l.day().equals(day))&&!state.locked(day)&&!e.f(0).isBlank(),"Check holiday name and period.");
             case ASSIGN -> {
+                require(!state.leave.containsKey(e.key())&&!state.leavePending(e.key()),"Resolve leave before changing shifts.");
                 var next=state.shifts.get(e.f(0));
                 require(next!=null||e.f(0).equals("Rest"),"Unknown shift.");
                 var old=state.assignments.get(e.key());
@@ -73,6 +91,7 @@ final class TimeLedger {
                 }
             }
             case ENTRY,IMPORT,CORRECTION -> {
+                require(!state.leave.containsKey(e.key())&&!state.leavePending(e.key()),"Resolve leave before recording work.");
                 require(!day.isAfter(today()),"Future punches are not allowed.");
                 require(!state.assignments.containsKey(e.key())||shift!=null,"Assign a working shift before entering rest-day work.");
                 require(!e.f(4).isBlank(),"Enter a reason or source.");
@@ -101,7 +120,7 @@ final class TimeLedger {
             case CLOSE -> {
                 require(!e.end().isBefore(day)&&!e.end().isAfter(today())&&e.end().isBefore(day.plusDays(366)),"Check closing dates.");
                 require(state.pending.values().stream().noneMatch(q->e.covers(q.day())),"Resolve pending requests first.");
-                boolean found=false;
+                boolean found=state.leave.values().stream().anyMatch(l->e.covers(l.day()));
                 for(var d=day;!d.isAfter(e.end());d=d.plusDays(1)){
                     require(!state.locked(d),"Periods overlap.");
                     for(var a:state.assignments.values()) if(a.day().equals(d)&&!a.f(0).equals("Rest"))
@@ -161,7 +180,7 @@ final class TimeLedger {
             if(open&&index!=0&&state.punches(code,date).get(0).isBlank()
                 ||index==0&&beforeNext&&now.toLocalTime().isBefore(prior.end()))date=date.minusDays(1);
         }
-        require(!state.locked(date)&&state.shift(code,date)!=null,"No open shift assigned. Contact HR.");
+        require(!state.leave.containsKey(code+"/"+date)&&!state.locked(date)&&state.shift(code,date)!=null,"No open shift assigned. Contact HR.");
         var times=new ArrayList<>(state.punches(code,date));
         require(index>=0&&index<4&&times.get(index).isEmpty()&&times.get(3).isEmpty()
             &&(index==0||!times.get(0).isEmpty())&&(index!=2||!times.get(1).isEmpty())

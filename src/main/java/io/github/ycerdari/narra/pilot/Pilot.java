@@ -241,6 +241,51 @@ public final class Pilot {
             });
         }
 
+        public Payroll.Slip payroll(Payroll.Action action,long closing,String code,long slip,List<String> inputs,String pass){
+            return run("Payroll",Role.ADMIN,c->{
+                authenticate(c,pass);
+                var book=ledger(c,-1).state;
+                var period=book.closed.values().stream().filter(e->e.id()==closing).findFirst()
+                    .orElseThrow(()->new IllegalArgumentException("Refresh and select a closed period."));
+                String context="Narra payroll/"+closing+"/"+code;
+                String sql="""
+                    SELECT p.id,p.status,u.username,COALESCE(r.username,''),COALESCE(p.review_note,''),p.payload
+                    FROM payroll_slips p JOIN users u ON p.prepared_by=u.id LEFT JOIN users r ON p.reviewed_by=r.id
+                    WHERE p.closing=? AND p.employee_code=? ORDER BY p.id DESC LIMIT 1
+                    """;
+                var last=query(c,sql,r->new Payroll.Slip(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),
+                    List.of(new String(Vault.transform(false,context,r.getBytes(6)),StandardCharsets.UTF_8).split("\t",-1))),closing,code);
+                Payroll.Slip result=last.isEmpty()?null:last.getFirst();
+                if(action==Payroll.Action.PREPARE){
+                    Attendance.require(result==null||result.status().equals("Rejected"),"Open the existing payslip for this period.");
+                    var pay=query(c,"""
+                        SELECT e.full_name,f.edition,f.payload FROM employees e JOIN file_entries f ON e.id=f.employee_id
+                        WHERE e.code=? AND f.kind='Pay' ORDER BY f.edition DESC LIMIT 1
+                        """,r->Payroll.calculate(book,period,code,r.getString(1),
+                            new String(Vault.transform(false,context(code,Entry.Kind.Pay,"primary",r.getInt(2)),r.getBytes(3)),
+                                StandardCharsets.UTF_8).split("\t",-1)[0],inputs),code);
+                    Attendance.require(!pay.isEmpty(),"Save the monthly salary in Pay & IDs first.");
+                    byte[] payload=Vault.transform(true,context,String.join("\t",pay.getFirst()).getBytes(StandardCharsets.UTF_8));
+                    update(c,"INSERT INTO payroll_slips(closing,employee_code,prepared_by,payload) VALUES(?,?,?,?)",closing,code,id,payload);
+                    result=new Payroll.Slip(one(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)),"Draft",user,"","",pay.getFirst());
+                }else{
+                    Attendance.require(result!=null,"Prepare a draft first.");
+                    if(action!=Payroll.Action.VIEW)Attendance.require(result.id()==slip,"Reload the current payslip.");
+                    if(action==Payroll.Action.EXPORT)Attendance.require(result.status().equals("Approved"),"Approval required.");
+                    if(action==Payroll.Action.APPROVE||action==Payroll.Action.REJECT){
+                        Attendance.require(result.status().equals("Draft")&&!result.maker().equals(user),"Another administrator must review an open draft.");
+                        String note=inputs.getFirst().strip();
+                        Attendance.require(note.length()<=240&&(action!=Payroll.Action.REJECT||!note.isEmpty()),"Give a rejection reason, maximum 240 characters.");
+                        String status=action==Payroll.Action.APPROVE?"Approved":"Rejected";
+                        update(c,"UPDATE payroll_slips SET status=?,reviewed_by=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",status,id,note,slip);
+                        result=new Payroll.Slip(slip,status,result.maker(),user,note,result.values());
+                    }
+                }
+                audit(c,id,"Payroll "+action+" #"+result.id(),code,true);
+                return result;
+            });
+        }
+
         public Entry pay(String code,String pass){
             return run("Read pay",Role.ADMIN,c->{
                 authenticate(c,pass);

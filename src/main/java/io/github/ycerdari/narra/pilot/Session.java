@@ -20,6 +20,7 @@ public interface Session extends AutoCloseable {
     String punch(String code,String pin,int index);
     void snapshot(java.nio.file.Path path,boolean verify);
     void exitClock(String password);
+    io.github.ycerdari.narra.domain.Payroll.Slip payroll(io.github.ycerdari.narra.domain.Payroll.Action action,long closing,String code,long slip,List<String> inputs,String pass);
     String username();
     Role role();
     Workspace load();

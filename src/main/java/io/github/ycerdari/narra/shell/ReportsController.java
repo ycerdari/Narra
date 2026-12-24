@@ -23,12 +23,13 @@ public final class ReportsController {
     @FXML private Label count;
     @FXML private ComboBox<String> department, status;
     @FXML private TextField find;
-    @FXML private Button attendanceReports, export, print, pdf, refresh;
+    @FXML private Button insights, attendanceReports, export, print, pdf, refresh;
     @FXML private CheckBox showTeam, showState;
     private ShellController shell;
 
     void init(ShellController controller) {
         shell = controller;
+        insights.setOnAction(e->shell.time("Analytics"));
         attendanceReports.setOnAction(e->shell.time("Reports"));
         icon(export, "export");
         department.getItems().add(Workspace.ALL);
@@ -51,6 +52,7 @@ public final class ReportsController {
     private static String statusOf(Employee e) { return e.active() ? "Active" : "Inactive"; }
 
     void configure() {
+        Visuals.visible(insights,!shell.reviewer());
         Visuals.visible(attendanceReports,!shell.reviewer());
         var selected = department.getValue();
         department.getItems().setAll(Workspace.ALL);

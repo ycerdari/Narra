@@ -58,9 +58,9 @@ final class ClockKiosk {
         stage.setFullScreenExitKeyCombination(javafx.scene.input.KeyCombination.NO_MATCH);
         stage.setFullScreenExitHint("");
         reset.setOnFinished(e->start());
-        stage.setOnHidden(e->{clock.stop();reset.stop();secret.clear();});
+        stage.setOnHidden(e->{shell.kiosk=false;clock.stop();reset.stop();secret.clear();});
     }
-    void open(){start();clock.play();stage.setFullScreen(true);stage.show();}
+    void open(){start();clock.play();stage.setFullScreen(true);stage.show();shell.kiosk=true;}
     private void start(){
         reset.stop();exiting=false;employee.clear();secret.clear();status.setText("Enter your employee ID and PIN.");
         employee.setPromptText("Employee ID");secret.setPromptText("Private PIN");

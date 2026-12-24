@@ -10,7 +10,7 @@ import static io.github.ycerdari.narra.shell.Visuals.visible;
 public final class SettingsController {
     @FXML private ToggleButton light, dark, system;
     @FXML private CheckBox compact;
-    @FXML private Button timeRules, examples, lock, password, manage, addOption, refresh;
+    @FXML private Button backup,verify,extract,timeRules, examples, lock, password, manage, addOption, refresh;
     @FXML private VBox administration, organization;
     @FXML private Label feedback;
     @FXML private ComboBox<String> option;
@@ -20,6 +20,9 @@ public final class SettingsController {
 
     void init(ShellController shell) {
         this.shell = shell;
+        backup.setOnAction(e->archive(true,false));
+        verify.setOnAction(e->archive(false,false));
+        extract.setOnAction(e->archive(false,true));
         timeRules.setOnAction(e->shell.time("Policies"));
         int i = 0;
         for (var button : List.of(light, dark, system)) {
@@ -56,6 +59,30 @@ public final class SettingsController {
         clear();
     }
 
+    private void archive(boolean create,boolean extract){
+        var picker=new javafx.stage.FileChooser();
+        var window=backup.getScene().getWindow();
+        picker.setInitialFileName("Narra-"+java.time.LocalDate.now()+".narra7");
+        var file=create?picker.showSaveDialog(window):picker.showOpenDialog(window);
+        if(file==null)return;
+        picker.setInitialFileName("Narra-recovery.sql");
+        var sql=extract?picker.showSaveDialog(window):null;
+        if(extract&&sql==null)return;
+        var pass=new PasswordField();
+        var form=new VBox(8,new Label("Administrator passphrase"),pass);
+        var session=shell.session();
+        class Check {
+            final SaveDialog dialog=new SaveDialog(shell,backup,extract?"Create a sensitive plaintext SQL file?":create?"Encrypt pilot database":"Verify encrypted archive","Continue",form,this::submit);
+            void submit(){
+                var secret=pass.getText();pass.clear();dialog.busy();
+                shell.work(()->{
+                    session.backup(file.toPath(),sql==null?null:sql.toPath(),create,secret);
+                    return create?"Encrypted archive created.":extract?"SQL saved. Restore only into an empty recovery database.":"Archive authenticated.";
+                },msg->{dialog.finish();shell.success(msg);},msg->dialog.error(pass,msg));
+            }
+        }
+        new Check().dialog.show();
+    }
     void clear() {
         visible(administration, false);
         organization.getChildren().clear();

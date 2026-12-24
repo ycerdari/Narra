@@ -20,6 +20,9 @@
             <Button fx:id="lock" text="Lock workspace" styleClass="outlined"/>
         </HBox>
         <VBox fx:id="administration" spacing="14">
+            <Label text="Security and recovery" styleClass="h2"/>
+            <Label text="Workspace locks after 15 minutes of inactivity. Save changes before stepping away. Keep the original Windows profile and pilot.key." wrapText="true"/>
+            <FlowPane hgap="8" vgap="8"><Button fx:id="backup" text="Back up database" styleClass="outlined"/><Button fx:id="verify" text="Verify archive"/><Button fx:id="extract" text="Recover SQL"/></FlowPane>
             <Button fx:id="examples" text="Load example employees" styleClass="primary"/>
             <Separator/>
             <Button fx:id="manage" text="Manage accounts" styleClass="outlined"/>

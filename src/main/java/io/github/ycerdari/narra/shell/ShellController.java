@@ -33,6 +33,7 @@ public final class ShellController {
     private Session session;
     private Supplier<Pilot> connection;
     @FXML private Label operator;
+    boolean kiosk;
     private Stage stage;
     private final TimeView clock=new TimeView(this);
     @FXML private Button timeNav, schedulesNav;
@@ -73,6 +74,15 @@ public final class ShellController {
         var shortWindow = javafx.css.PseudoClass.getPseudoClass("short-window");
         frame.heightProperty().addListener(o -> frame.pseudoClassStateChanged(shortWindow, frame.getHeight() < 670));
         installCaption();
+        var idle=new javafx.animation.PauseTransition(javafx.util.Duration.minutes(15));
+        idle.setOnFinished(e->{
+            if(session==null)return;
+            if(frame.isDisabled()||kiosk){idle.playFromStart();return;}
+            signOut("Locked after 15 minutes without activity. Unsaved changes were discarded.");
+        });
+        stage.getScene().addEventFilter(InputEvent.ANY,e->idle.playFromStart());
+        frame.disabledProperty().addListener(o->idle.playFromStart());
+        stage.setOnHidden(e->idle.stop());
         pages.getChildren().add(clock);
         clock.setVisible(false);
         icon(timeNav,"time");

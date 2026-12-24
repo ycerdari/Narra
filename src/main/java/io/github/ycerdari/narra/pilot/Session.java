@@ -18,6 +18,7 @@ public interface Session extends AutoCloseable {
     void post(long revision,List<io.github.ycerdari.narra.domain.Attendance.Event> batch);
     void setPin(String code,String pin);
     String punch(String code,String pin,int index);
+    void backup(java.nio.file.Path archive,java.nio.file.Path output,boolean create,String pass);
     void snapshot(java.nio.file.Path path,boolean verify);
     void exitClock(String password);
     io.github.ycerdari.narra.domain.Payroll.Slip payroll(io.github.ycerdari.narra.domain.Payroll.Action action,long closing,String code,long slip,List<String> inputs,String pass);

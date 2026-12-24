@@ -290,6 +290,20 @@ class PilotTest {
         if(System.getenv("NARRA_FILE_KEY")!=null){
             var path=java.nio.file.Files.createTempDirectory("attendance").resolve("test.narra");
             owner.snapshot(path,false);owner.snapshot(path,true);
+            var archive=path.resolveSibling("full.narra7");
+            assertThrows(SecurityException.class,()->editor.backup(archive,null,true,pass));
+            owner.backup(archive,null,true,pass);
+            owner.backup(archive,null,false,pass);
+            var sql=path.resolveSibling("restored.sql");
+            owner.backup(archive,sql,false,pass);
+            assertTrue(java.nio.file.Files.readString(sql).contains("CREATE TABLE `payroll_slips`"));
+            if(System.getenv("NARRA_TEST_RECOVERY")!=null)
+                java.nio.file.Files.copy(sql,java.nio.file.Path.of(System.getenv("NARRA_TEST_RECOVERY")));
+            var corrupted=java.nio.file.Files.readAllBytes(archive);
+            corrupted[30]^=1;
+            java.nio.file.Files.write(archive,corrupted);
+            assertThrows(IllegalStateException.class,()->owner.backup(archive,null,false,pass));
+            java.nio.file.Files.delete(archive);java.nio.file.Files.delete(sql);
             java.nio.file.Files.delete(path);java.nio.file.Files.delete(path.getParent());
         }
     }

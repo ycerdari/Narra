@@ -134,6 +134,15 @@ public final class Pilot {
         }
 
         public Workspace load() { return run("Open directory", Role.REVIEWER, files::read); }
+        public void backup(java.nio.file.Path archive,java.nio.file.Path output,boolean create,String pass){
+            run("Backup",Role.ADMIN,c->{
+                authenticate(c,pass);
+                if(create)Recovery.create(c,archive);
+                else Recovery.recover(archive,output);
+                audit(c,id,create?"Database backup":output==null?"Verify archive":"Recover SQL",null,true);
+                return null;
+            });
+        }
         public void snapshot(java.nio.file.Path path,boolean verify){
             run("Attendance recovery",Role.ADMIN,c->{
                 var book=ledger(c,-1);

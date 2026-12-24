@@ -141,6 +141,7 @@ final class TimeLedger {
             case APPROVE,REJECT -> {
                 var q=state.pending.get(Long.valueOf(e.f(0)));
                 require(q!=null&&!q.actor().equals(user),"A different administrator must review this request.");
+                require(q.key().equals(e.key()),"Review the original request and date.");
                 require(type==Type.APPROVE||!e.f(1).isBlank(),"Enter a rejection reason.");
                 if(q.type()!=Type.REOPEN)require(!state.locked(q.day()),"Period is locked.");
             }

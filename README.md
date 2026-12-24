@@ -28,7 +28,7 @@ emphasis on usability, data integrity, and maintainability.
 
 ## Laptop pilot
 
-Use branch **feature/attendance-timekeeping** for the local MariaDB application.
+Use branch **feature/security-windows** for the local MariaDB application.
 The earlier [feature/desktop-shell](https://github.com/ycerdari/Narra-Business-App/tree/feature/desktop-shell)
 branch remains a separate, password-free demonstration that resets on exit.
 
@@ -37,14 +37,14 @@ Someone with direct database or laptop access can bypass desktop controls.
 Keep the existing EmployAPP database separate. No script should target `hrdb`.
 This branch contains source and Windows launch scripts. It requires a JDK and MariaDB.
 
-### Step 15 on a laptop already running Step 14
+### Steps 16–20 on a laptop already running Step 15
 
 1. Close Narra. In DBeaver, back up **narra_dev** to a new file outside the project.
    Verify the dump and preserve your Windows profile and pilot.key before proceeding. Keep your pre-upgrade backup.
 2. In IntelliJ choose **Git → Fetch**. Open the branch menu, expand **Remote Branches →
-   origin**, select **feature/attendance-timekeeping** and choose **Checkout**.
+   origin**, select **feature/security-windows** and choose **Checkout**.
 3. Double-click **Upgrade-Narra.cmd** from this branch. Check the local database and
-   Flyway output. Continue only with V1–V5 successful and V6 pending. Choose N on
+   Flyway output. Continue only with V1–V6 successful and V7 pending. Choose N on
    unexpected output. The script runs Flyway migrate and validate and launches Narra.
    Do not run first administrator setup or load the example records again.
 4. Sign in as your existing administrator. Use **Narra.cmd** on later starts.
@@ -52,10 +52,59 @@ This branch contains source and Windows launch scripts. It requires a JDK and Ma
    For table-level access, check SELECT and INSERT on file_entries, SELECT and UPDATE
    on file_key_check and UPDATE on positions and departments. V6 also needs SELECT
    and INSERT on attendance_events, SELECT and UPDATE on attendance_revision,
-   and SELECT, INSERT and UPDATE on clock_credentials.
+   and SELECT, INSERT and UPDATE on clock_credentials. V7 needs SELECT, INSERT and UPDATE on payroll_slips. Full backup also requires SELECT on flyway_schema_history.
 5. If upgrading fails, stop and inspect Flyway history before retrying. MariaDB DDL
    can commit partially. Restore the verified backup to a separate database for
    recovery checks. Do not run clean, reset the counter or overwrite applied SQL.
+
+### Leave, payroll and analytics
+
+Start from the Step 15 attendance branch with migrations 1–6 applied. Keep
+the same Windows profile and original key. If still on Step 14, upgrade
+through Step 15 first. Existing database connections and accounts carry over.
+
+* In **Attendance → Leave** select an employee and date. Administrators grant
+  calendar-year credits. HR can request vacation, sick, personal or unpaid days.
+  Assign the whole range first. Rest days and holidays are skipped. Each workday
+  is a separate approval and can be cancelled through another approval. Pending
+  requests reserve credits. Keep reasons short and omit health details.
+* In **Attendance → Payroll**, select a closed period and employee. Set the
+  monthly basic salary in **Pay & IDs** first. Prepare each draft using the
+  employer's monthly hours, OT multiplier, allowances and five deduction inputs.
+  Another administrator opens and approves or rejects the draft. Approved
+  payslips can be exported to PDF. Reopening supersedes the old closing ID.
+  Reconcile external copies manually. Rejected slips can be prepared again.
+* This fictional pilot converts monthly salary to an hourly basis and pays
+  completed regular minutes, paid leave at assigned net shift length and approved
+  overtime. Each earnings component rounds half up to centavos. No automatic
+  holiday premiums, taxes, contribution tables, bank transfers or filings.
+* **Reports → Analytics** groups by current department. Attendance rate uses
+  present / (present + absent). Leave, missing punches and open shifts are excluded.
+
+### Security, backup and recovery
+
+The workspace signs out after 15 minutes of inactivity, discarding unsaved
+edits. Save frequently. The supervised clock and running operations suspend
+the timer. Use **Settings → Security and recovery** to create an encrypted
+V7 archive. Verify it and keep independent backups of the Windows profile and
+key. The pilot supports up to 64 MiB of generated SQL. Use DBeaver for larger
+databases and keep pre-upgrade dumps. No custom database objects are included.
+
+To rehearse a restore, recover SQL into a protected folder. When MariaDB is
+unavailable, open **Narra Recovery** from Start on the original Windows account.
+The recovery tool requires the original DPAPI key. In DBeaver create an empty
+disposable database, select that database and run the recovered script there.
+Compare counts, Flyway history, protected entries and payroll before relying on
+the backup. Never run it against narra_dev. Protect or remove the plaintext copy.
+
+### Windows package
+
+After setup and migration, install the x64 pilot for the current Windows user.
+The included JavaFX runtime needs neither IntelliJ nor an installed JDK to launch.
+MariaDB, the NARRA_DB_* settings, Windows PowerShell and the original pilot.key
+remain required. The installer is unsigned. It does not run Flyway or change
+the database. Uninstall from Windows Settings with Narra closed. Keep user data
+outside the program folder. For build instructions see packaging/build.sh.
 
 ### Attendance and timekeeping walkthrough
 
@@ -156,7 +205,7 @@ the selected account or changes to that account. Settings retains the global act
 
 1. In IntelliJ IDEA open your existing Narra project. Choose **Git → Fetch**.
    In the branch menu expand **Remote Branches → origin**, select
-   **feature/attendance-timekeeping** and choose **Checkout**. Reload the Maven project.
+   **feature/security-windows** and choose **Checkout**. Reload the Maven project.
 2. Start your local MariaDB service and check that **narra_dev** is available in DBeaver.
    Back up any existing development data before migrating. The original V1 file is unchanged.
 3. Check the Windows variables below. A variable set only in an IntelliJ run
@@ -164,7 +213,7 @@ the selected account or changes to that account. Settings retains the global act
    the scripts in a terminal where the variables are defined. Keep passwords outside Git.
 4. In the project folder, double-click [Setup-Narra.cmd](Setup-Narra.cmd).
    Review Flyway's target and history. For a Step 10 database expect V1 to be
-   applied and V2–V6 pending. Continue only if the local target and versions match.
+   applied and V2–V7 pending. Continue only if the local target and versions match.
    The script runs migrate and validate, generates a setup token for that process
    and launches JavaFX. If Flyway reports an error, address it before continuing.
    Do not run clean or edit applied migrations.
@@ -272,7 +321,7 @@ fields at runtime. The Scene Builder canvas shows only the layout.
 
 ### Scope after the pilot
 
-Production security review, portable key recovery, shared services, leave, payroll calculations,
+Production security review, portable key recovery, shared services, statutory payroll rules,
 payslips, and a packaged Windows installer remain future work.
 
 ## Technology Stack
@@ -324,7 +373,7 @@ removal leaves the contact and employee revision unchanged.
 
 Add `"-Dnarra.largeDirectory=true"` to the UI test command to populate 998 extra synthetic accounts in the test database and check the directory at 1,000 accounts.
 
-The suite migrates a populated V4 fixture through V6, validates a repeat migration and tests authorization, simultaneous hires, a simulated
+The suite migrates a populated V4 fixture through V7, validates a repeat migration and tests authorization, simultaneous hires, a simulated
 write interruption, stale versions, archive/reactivation and persistence across
 sessions. The optional JavaFX walkthrough exercises sign-in, contact editing,
 unsaved changes, both themes, report filtering, locking and reviewer restrictions.

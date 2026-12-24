@@ -41,6 +41,7 @@ record PunchImport(List<Event> valid,List<List<String>> issues){
                     (stamp.toLocalTime().compareTo(previous.end())<=0||grouped.containsKey(code+"/"+day.minusDays(1))&&!grouped.containsKey(code+"/"+day))) day=day.minusDays(1);
                 key=code+"/"+day;
                 require(!data.locked(day)&&!data.records.containsKey(key),"Locked or already recorded.");
+                require(!data.leave.containsKey(key)&&!data.leavePending(key),"Resolve leave before importing punches.");
                 require(!stamp.isAfter(LocalDateTime.now(MANILA)),"Future punch.");
                 var a=new ArrayList<>(grouped.containsKey(key)?grouped.get(key).fields():EMPTY);
                 require(a.get(index).isBlank(),"Duplicate punch.");
